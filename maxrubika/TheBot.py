@@ -11,6 +11,7 @@ from .bot.exceptions import TokenError
 from .bot.registry import HandlerRegistry
 from .bot.bridge import DecoratorBridge
 from .bot.plugin import PluginManager
+from .bot.saver import MessageSaver
 
 if TYPE_CHECKING:
     import aiohttp
@@ -32,7 +33,9 @@ class Bot(Session, Updates, Methods):
         show_welcome: bool = True,
         run_all_handlers: bool = True,
         as_dict: bool = False,
-        logger: Optional[logging.Logger] = None
+        logger: Optional[logging.Logger] = None,
+        save_messages: bool = False,
+        persistent_storage: bool = True
     ):
         """
         Initialize the Bot instance.
@@ -48,6 +51,8 @@ class Bot(Session, Updates, Methods):
             run_all_handlers (bool, optional): If True (default), every handler whose constraints match an event is run, in registration order. If False, only the first matching handler runs, so registration order decides which handler wins.
             as_dict (bool, optional): If True, return responses as plain dict (default: False).
             logger (logging.Logger, optional): Custom logger instance. Defaults to a logger named after the module.
+            save_messages (bool, optional): If True, incoming messages are stored (in SQLite or RAM, depending on persistent_storage). If False (default), no messages are stored and accessing ``bot.saver`` raises ``RuntimeError``.
+            persistent_storage (bool, optional): If True (default), stored data is persisted in an SQLite database on disk. If False, data is kept in RAM only (lost on restart). Only meaningful when save_messages=True.
         """
         global console
 
@@ -81,10 +86,19 @@ class Bot(Session, Updates, Methods):
         self.base_url = f"{base_url.rstrip('/')}/{token}"
         self.run_all_handlers = bool(run_all_handlers)
         self.as_dict = bool(as_dict)
+        self.save_messages = bool(save_messages)
 
         self._registry = HandlerRegistry(self)
         self._bridge = DecoratorBridge(self._registry)
         self.plugin_manager = PluginManager(self)
+
+        self._saver = (
+            MessageSaver(
+                session_name=f"bot_{self.token[:10]}",
+                persistent=persistent_storage,
+                bot=self
+            ) if self.save_messages else None
+        )
 
         for name in dir(type(self._bridge)):
             if name.startswith('_'):
@@ -92,6 +106,13 @@ class Bot(Session, Updates, Methods):
             attr = getattr(type(self._bridge), name, None)
             if isinstance(attr, property):
                 setattr(self, name, getattr(self._bridge, name))
+
+    @property
+    def saver(self):
+        if self._saver is None:
+            message = "bot.saver is disabled because the bot was created with save_messages=False. Pass save_messages=True to Bot(...) to enable message storage."
+            raise RuntimeError(message)
+        return self._saver
 
     def _get_token(self) -> str:
         global console

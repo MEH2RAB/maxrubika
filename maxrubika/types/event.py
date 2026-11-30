@@ -6,7 +6,7 @@ from ..data import Data
 class Event(Data):
     def __init__(self, event: dict, *args, **kwargs) -> None:
         super().__init__(event)
-        self.client: "maxrubika.Client" = event.get("client")
+        self.client: "maxrubika.Messenger" = event.get("client")
         self._memo = {}
 
     @staticmethod
@@ -19,6 +19,20 @@ class Event(Data):
             return {k: Event._unwrap(v) for k, v in value.items()}
         if isinstance(value, list):
             return [Event._unwrap(v) for v in value]
+        return value
+
+    def _wrap(self, value):
+        """Return clean dict when as_dict=True, else Data-wrapped value."""
+        if value is None:
+            return None
+        if isinstance(value, Data):
+            value = value._data
+        if self.client and getattr(self.client, "as_dict", False):
+            return Data.clean(value)
+        if isinstance(value, dict):
+            return Data(value)
+        if isinstance(value, list):
+            return [self._wrap(item) for item in value]
         return value
 
     @property
@@ -39,7 +53,7 @@ class Event(Data):
     @property
     def message(self):
         """Return the full message data."""
-        return self.find_keys("message")
+        return self._wrap(self.find_keys("message"))
 
     @property
     def author_title(self):
@@ -54,25 +68,25 @@ class Event(Data):
     @property
     def file_inline(self):
         """Return inline file data as Data object."""
-        return self.find_keys("file_inline")
+        return self._wrap(self.find_keys("file_inline"))
 
     @property
     def file_inline_raw(self):
         """Return raw inline file data as dict."""
-        fi = self.find_keys("file_inline")
-        if isinstance(fi, Data):
-            return fi.to_dict()
+        fi = self._unwrap(self.file_inline)
         return fi if isinstance(fi, dict) else None
 
     @property
     def file_type(self):
         """Return the file type (Image, Video, Voice, ...)."""
-        return self.file_inline.find_keys("type") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("type") if isinstance(fi, dict) else None
 
     @property
     def file_name(self):
         """Return the file name."""
-        return self.file_inline.find_keys("file_name") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("file_name") if isinstance(fi, dict) else None
 
     @property
     def file_id(self):
@@ -82,52 +96,62 @@ class Event(Data):
     @property
     def file_size(self):
         """Return the file size."""
-        return self.file_inline.find_keys("size") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("size") if isinstance(fi, dict) else None
 
     @property
     def file_dc_id(self):
         """Return the file data center ID."""
-        return self.file_inline.find_keys("dc_id") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("dc_id") if isinstance(fi, dict) else None
 
     @property
     def file_access_hash(self):
         """Return the file access hash."""
-        return self.file_inline.find_keys("access_hash_rec") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("access_hash_rec") if isinstance(fi, dict) else None
 
     @property
     def file_width(self):
         """Return the file width (for images/videos)."""
-        return self.file_inline.find_keys("width") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("width") if isinstance(fi, dict) else None
 
     @property
     def file_height(self):
         """Return the file height (for images/videos)."""
-        return self.file_inline.find_keys("height") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("height") if isinstance(fi, dict) else None
 
     @property
     def file_duration(self):
         """Return the file duration (for audio/video)."""
-        return self.file_inline.find_keys("time") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("time") if isinstance(fi, dict) else None
 
     @property
     def file_mime(self):
         """Return the file MIME type."""
-        return self.file_inline.find_keys("mime") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("mime") if isinstance(fi, dict) else None
 
     @property
     def thumb_inline(self):
         """Return the inline thumbnail."""
-        return self.file_inline.find_keys("thumb_inline") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("thumb_inline") if isinstance(fi, dict) else None
 
     @property
     def music_performer(self):
         """Return the music performer name."""
-        return self.file_inline.find_keys("music_performer") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("music_performer") if isinstance(fi, dict) else None
 
     @property
     def is_round(self):
         """Check if the video is a round video message."""
-        return self.file_inline.find_keys("is_round") if self.file_inline else None
+        fi = self._unwrap(self.file_inline)
+        return fi.get("is_round") if isinstance(fi, dict) else None
 
     @property
     def message_id(self):
@@ -142,7 +166,8 @@ class Event(Data):
     @property
     def message_type(self):
         """Return the message type (Text, FileInline, ...)."""
-        return self.message.find_keys("type") if self.message else None
+        msg = self._unwrap(self.message)
+        return msg.get("type") if isinstance(msg, dict) else None
 
     @property
     def call_id(self):
@@ -237,12 +262,12 @@ class Event(Data):
     @property
     def forwarded_from(self):
         """Return the forward source info."""
-        return self.find_keys("forwarded_from")
+        return self._wrap(self.find_keys("forwarded_from"))
 
     @property
     def forwarded_no_link(self):
         """Return the forward info with hidden sender."""
-        return self.find_keys("forwarded_no_link")
+        return self._wrap(self.find_keys("forwarded_no_link"))
 
     @property
     def is_file_inline(self):
@@ -337,13 +362,12 @@ class Event(Data):
     @property
     def sticker(self):
         """Return the sticker data."""
-        s = self.find_keys("sticker")
-        return Data(s) if isinstance(s, dict) else None
+        return self._wrap(self.find_keys("sticker"))
 
     @property
     def sticker_raw(self):
         """Return the raw sticker data."""
-        return self.find_keys("sticker")
+        return self._unwrap(self.find_keys("sticker"))
 
     @property
     def is_sticker(self):
@@ -358,17 +382,17 @@ class Event(Data):
     @property
     def reactions(self):
         """Return the reactions data."""
-        return self.find_keys("reaction")
+        return self._wrap(self.find_keys("reaction"))
 
     @property
     def has_metadata(self):
         """Check if the message has metadata."""
-        return self.find_keys("metadata")
+        return bool(self.find_keys("metadata"))
 
     @property
     def metadata(self):
         """Return the message metadata."""
-        return self.find_keys("metadata")
+        return self._wrap(self.find_keys("metadata"))
 
     @property
     def metadata_types(self):
@@ -381,12 +405,13 @@ class Event(Data):
     @property
     def event_data(self):
         """Return the event data."""
-        return self.find_keys("event_data")
+        return self._wrap(self.find_keys("event_data"))
 
     @property
     def event_type(self):
         """Return the event type."""
-        return self.event_data.get("type") if self.event_data else None
+        ed = self._unwrap(self.event_data)
+        return ed.get("type") if isinstance(ed, dict) else None
 
     @property
     def timestamp(self):

@@ -25,6 +25,20 @@ class Events(Data):
             return value._data
         return value
 
+    def _wrap(self, value):
+        """Return clean dict when as_dict=True, else Data-wrapped value."""
+        if value is None:
+            return None
+        if isinstance(value, Data):
+            value = value._data
+        if self.bot and getattr(self.bot, "as_dict", False):
+            return Data.clean(value)
+        if isinstance(value, dict):
+            return Data(value)
+        if isinstance(value, list):
+            return [self._wrap(item) for item in value]
+        return value
+
     @property
     def update_type(self):
         """Type of the update (NewMessage, EditedMessage, ...)."""
@@ -43,12 +57,12 @@ class Events(Data):
     @property
     def message(self):
         """New message payload (for NewMessage events)."""
-        return self.find_keys("new_message")
+        return self._wrap(self.find_keys("new_message"))
 
     @property
     def edited_message(self):
         """Edited message payload (for UpdatedMessage events)."""
-        return self.find_keys("updated_message")
+        return self._wrap(self.find_keys("updated_message"))
 
     @property
     def deleted_message_id(self):
@@ -60,13 +74,13 @@ class Events(Data):
     def callback_payload(self):
         """Full payload for InlineMessage (button click) events."""
         if self.update_type == "InlineMessage":
-            return self._data
+            return self._wrap(self._data)
         return None
 
     @property
     def event_data(self):
         """Payload of EventData updates (BotJoined, BotRemoved, ...)."""
-        return self.find_keys("event_data")
+        return self._wrap(self.find_keys("event_data"))
 
     @property
     def event_type(self):
@@ -181,7 +195,7 @@ class Events(Data):
     @property
     def sticker(self):
         """Sticker data if present."""
-        return self.find_keys("sticker")
+        return self._wrap(self.find_keys("sticker"))
 
     @property
     def is_sticker(self):
@@ -196,7 +210,7 @@ class Events(Data):
     @property
     def poll(self):
         """Poll data if present."""
-        return self.find_keys("poll")
+        return self._wrap(self.find_keys("poll"))
 
     @property
     def is_poll(self):
@@ -212,9 +226,17 @@ class Events(Data):
         return []
 
     @property
+    def poll_question(self):
+        """Question text of the poll (None if not a poll)."""
+        poll = self._unwrap(self.poll)
+        if isinstance(poll, dict):
+            return poll.get("question")
+        return None
+
+    @property
     def location(self):
         """Location data if present."""
-        return self.find_keys("location")
+        return self._wrap(self.find_keys("location"))
 
     @property
     def is_location(self):
@@ -239,12 +261,12 @@ class Events(Data):
     @property
     def forwarded_from(self):
         """Forward info (forwarded_from) if linked forward."""
-        return self.find_keys("forwarded_from")
+        return self._wrap(self.find_keys("forwarded_from"))
 
     @property
     def forwarded_no_link(self):
         """Forward info (forwarded_no_link) if sender hidden."""
-        return self.find_keys("forwarded_no_link")
+        return self._wrap(self.find_keys("forwarded_no_link"))
 
     @property
     def is_forwarded(self):
@@ -316,7 +338,7 @@ class Events(Data):
     @property
     def aux_data(self):
         """Auxiliary data (button_id for keypad/inline clicks)."""
-        return self.find_keys("aux_data")
+        return self._wrap(self.find_keys("aux_data"))
 
     @property
     def button_id(self):
@@ -338,7 +360,7 @@ class Events(Data):
     @property
     def metadata(self):
         """Metadata if message has formatting."""
-        return self.find_keys("metadata")
+        return self._wrap(self.find_keys("metadata"))
 
     @property
     def metadata_parts(self):

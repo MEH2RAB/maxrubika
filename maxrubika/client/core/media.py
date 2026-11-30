@@ -68,17 +68,35 @@ class MediaThumbnail:
         return DEFAULT_THUMB_BASE64
 
     @classmethod
-    def _no_library_warning(cls) -> None:
-        warnings.warn(
-            'No optional libraries are installed. '
-            'Using default settings.'
-        )
+    def _no_library_warning(cls, libraries: typing.Union[str, typing.List[str]], operator: str = "or") -> None:
+        if isinstance(libraries, str):
+            libraries = [libraries]
+            
+        if len(libraries) == 1:
+            lib_names = libraries[0]
+            message = f'Library {lib_names} is required. '
+        else:
+            lib_names = f" {operator} ".join(libraries)
+            if operator == "and":
+                message = f'Libraries {lib_names} are required. '
+            else:
+                message = f'Library {lib_names} is required. Please install one of them. '
+                
+        message += 'Using default settings.'
+        warnings.warn(message)
 
     @classmethod
     def _processing_error_warning(cls, library: str, error: Exception = None) -> None:
-        message = f'Failed to process media with {library}.'
+        if isinstance(error, ImportError):
+            message = f'Library {library} is not installed.'
+        elif isinstance(error, (ValueError, TypeError)):
+            message = f'Invalid media format for {library}.'
+        else:
+            message = f'Failed to process media with {library}.'
+
         if error is not None:
-            message += f' Details: {error}'
+            message += f' Details: {str(error)[:120]}'
+
         message += ' Using default settings.'
         warnings.warn(message)
 
@@ -115,7 +133,18 @@ class MediaThumbnail:
                 cls._processing_error_warning('Pillow', e)
 
         if cv2 is None or np is None:
-            cls._no_library_warning()
+            missing = []
+            if not PIL_AVAILABLE:
+                missing.append("Pillow")
+            if cv2 is None:
+                missing.append("OpenCV")
+            if np is None:
+                missing.append("NumPy")
+
+            if len(missing) >= 2:
+                cls._no_library_warning(missing, operator="or")
+            else:
+                cls._no_library_warning(missing)
             return cls._default_thumbnail()
 
         try:
@@ -181,7 +210,7 @@ class MediaThumbnail:
                         pass
 
         if cv2 is None:
-            cls._no_library_warning()
+            cls._no_library_warning("OpenCV")
             return cls._default_thumbnail()
 
         capture = None
@@ -298,5 +327,15 @@ class Audio:
                     os.remove(filename)
                 except Exception:
                     pass
-            warnings.warn(f'Failed to process audio metadata. Details: {e} Using default values.')
+
+            if isinstance(e, ImportError):
+                msg = 'Library mutagen is not installed.'
+            elif isinstance(e, (ValueError, TypeError)):
+                msg = 'Invalid audio format for mutagen.'
+            else:
+                msg = 'Failed to process audio metadata with mutagen.'
+
+            msg += f' Details: {str(e)[:120]}'
+            msg += ' Using default values.'
+            warnings.warn(msg)
             return AudioResult(1, '')

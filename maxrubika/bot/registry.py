@@ -12,7 +12,6 @@ logger = logging.getLogger(__name__)
 
 class HandlerRegistry:
     """Central store for every registered handler and callback."""
-
     __slots__ = (
         '_bot',
         '_handlers',
@@ -87,8 +86,6 @@ class HandlerRegistry:
             )
 
     async def _dispatch(self, event: Any) -> None:
-        # True: every matching handler runs (registration order does not decide
-        # who is skipped). False: only the first matching handler runs.
         run_all = self._bot.run_all_handlers
         matched = False
 
@@ -120,6 +117,64 @@ class HandlerRegistry:
 
     async def feed(self, event: Any) -> None:
         """Accept one incoming event and run the full pipeline."""
+        if self._bot.save_messages:
+            if hasattr(event, 'msg_id') and hasattr(event, 'author_id') and hasattr(event, 'chat_id'):
+                if event.msg_id and event.author_id and event.chat_id:
+                    await self._bot.saver.save(
+                        chat_id=event.chat_id,
+                        message_id=event.msg_id,
+                        author_id=event.author_id,
+                        text=event.text,
+                        update_type=event.update_type,
+                        timestamp=event.timestamp,
+                        message_time=event.message_time,
+                        is_edited=event.is_edited,
+                        is_reply=event.is_reply,
+                        reply_to_message_id=event.reply_to_message_id,
+
+                        file_id=event.file_id,
+                        file_name=event.file_name,
+                        file_size=event.file_size,
+                        file_type=event.file_type,
+
+                        is_sticker=event.is_sticker,
+                        sticker_id=event.sticker_id,
+
+                        is_poll=event.is_poll,
+                        poll_options=event.poll_options,
+                        poll_question=event.poll_question,
+                        is_location=event.is_location,
+
+                        sender_type=event.sender_type,
+                        is_command=event.is_command,
+                        command=event.command,
+
+                        is_forwarded=event.is_forwarded,
+                        is_forwarded_from_user=event.is_forwarded_from_user,
+                        is_forwarded_from_channel=event.is_forwarded_from_channel,
+                        is_forwarded_from_bot=event.is_forwarded_from_bot,
+                        is_forwarded_no_link=event.is_forwarded_no_link,
+                        forward_type=event.forward_type,
+                        forward_sender_id=event.forward_sender_id,
+                        forward_chat_id=event.forward_chat_id,
+                        forward_message_id=event.forward_message_id,
+                        forward_title=event.forward_title,
+
+                        metadata=event.metadata,
+                        metadata_types=event.metadata_types,
+                        is_text=event.is_text,
+                        is_image=event.is_image,
+                        is_video=event.is_video,
+                        is_voice=event.is_voice,
+                        is_music=event.is_music,
+                    )
+
+                if getattr(event, 'is_deleted', False) and event.chat_id and event.msg_id:
+                    await self._bot.saver.delete_message(
+                        event.chat_id, event.msg_id,
+                        event_data=event._data if hasattr(event, '_data') else None,
+                    )
+
         await self._run_middleware_chain(event)
 
     async def fire_startup(self) -> None:

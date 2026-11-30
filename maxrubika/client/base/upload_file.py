@@ -26,9 +26,7 @@ class UploadFile:
             callback (callable, optional): Progress callback(total_size, uploaded_bytes).
 
         Returns:
-            Data or dict: Metadata about the uploaded file.
-                - If `as_dict=True` on the client, returns a plain dict.
-                - Otherwise, returns a Data object.
+            Metadata about the uploaded file.
         """
         import os
         import base64
@@ -76,10 +74,8 @@ class UploadFile:
                 file_name = file_name or os.path.basename(file)
                 file_size = os.path.getsize(file)
             else:
-                raise FileNotFoundError(
-                    f"File not found: {file}\n"
-                    "Please check if the file path is correct, "
-                    "or provide the file as bytes or URL.")
+                message = f"File not found: {file}\nPlease check if the file path is correct, or provide the file as bytes or URL."
+                raise FileNotFoundError(message)
         elif isinstance(file, bytes):
             if not file_name:
                 raise exceptions.InvalidInput("'file_name' must be provided for byte or base64 uploads.")
@@ -208,11 +204,15 @@ class UploadFile:
             index += 1
 
         if upload_result is None:
-            raise exceptions.NoConnection(
-                "Upload failed: no response from server (network error)."
-            )
+            message = "Upload failed: no response from server (network error)."
+            raise exceptions.NoConnection(message)
 
         if upload_result.get("status") == "OK" and upload_result.get("status_det") == "OK":
+            data_part = upload_result.get("data")
+            if not data_part or not isinstance(data_part, dict) or "access_hash_rec" not in data_part:
+                message = f"Server returned OK but data was missing. Raw response: {upload_result}"
+                raise exceptions.ServerError(message)
+
             result_dict = {
                 "status": "OK",
                 "mime": mime,
@@ -220,7 +220,7 @@ class UploadFile:
                 "dc_id": dc_id,
                 "file_id": file_id,
                 "file_name": file_name,
-                "access_hash_rec": upload_result["data"]["access_hash_rec"],
+                "access_hash_rec": data_part["access_hash_rec"],
             }
             if getattr(self, 'as_dict', False):
                 return Data.clean(result_dict)

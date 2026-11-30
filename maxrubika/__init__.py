@@ -3,10 +3,18 @@ from importlib import import_module
 from datetime import datetime
 
 __author__ = "MEHRAB Farahmand"
-__version__ = "1.21.0"
+__version__ = "1.22.0"
 
 _welcome_shown = False
 _update_checked = False
+
+DEFAULT_INFO = {
+    "message": "Welcome to MAXRubika library for Rubika & Shad Platforms",
+    "copyright": f"Copyright © {datetime.now().year} MAXRubika Team - All rights reserved.",
+    "github": "https://github.com/MEH2RAB/maxrubika",
+    "documents": "https://MAXRubika.MAX-Server.ir",
+    "channel": "https://Rubika.ir/TheMAXRubika"
+}
 
 IMPORTS = {
     "Bot": (".TheBot", "Bot"),
@@ -50,29 +58,8 @@ __all__ = [
 
 def show_welcome_message(show_welcome=True):
     global _welcome_shown, _update_checked
-    if show_welcome and not _welcome_shown:
-        _welcome_shown = True
 
-        from rich.console import Console
-        from rich.text import Text
-
-        console = Console()
-        text = Text()
-        text.append("Welcome to MAXRubika library for Rubika & Shad Platforms", style="bold magenta")
-        text.append(f"\nCopyright © {datetime.now().year} MAXRubika Team - All rights reserved.", style="cyan")
-        text.append("\nGithub: ", style="white")
-        text.append("https://github.com/MEH2RAB/maxrubika", style="green underline")
-        text.append("\nChannel: ", style="white")
-        text.append("https://Rubika.ir/TheMAXRubika", style="bright_blue underline")
-        text.append("\nDocument: ", style="white")
-        text.append("https://MAXRubika.MAX-Server.ir\n", style="yellow underline")
-        console.print(text)
-
-    if not _update_checked:
-        _update_checked = True
-        check_for_updates(__version__)
-
-def check_for_updates(current_version_str):
+    data = None
     try:
         import json
         from urllib.request import Request, urlopen
@@ -83,8 +70,61 @@ def check_for_updates(current_version_str):
         req = Request(url, headers=headers)
         with urlopen(req, timeout=2) as response:
             data = json.loads(response.read().decode("utf-8"))
+    except Exception:
+        data = None
 
-        latest_version_str = data["version"]
+    if show_welcome and not _welcome_shown:
+        from rich.console import Console
+        from rich.text import Text
+
+        info = DEFAULT_INFO if data is None else data
+
+        lines = []
+
+        message = info.get("message")
+        if message:
+            lines.append((message, "bold magenta"))
+
+        copyright_text = info.get("copyright")
+        if copyright_text:
+            lines.append((copyright_text, "cyan"))
+
+        github = info.get("github")
+        if github:
+            lines.append((f"Github: {github}", "green underline"))
+
+        channel = info.get("channel")
+        if channel:
+            lines.append((f"Channel: {channel}", "bright_blue underline"))
+
+        documents = info.get("documents")
+        if documents:
+            lines.append((f"Document: {documents}", "yellow underline"))
+
+        if lines:
+            console = Console()
+            text = Text()
+            for i, (line, style) in enumerate(lines):
+                if i > 0:
+                    text.append("\n")
+                text.append(line, style=style)
+            console.print(text)
+            console.print()
+
+        _welcome_shown = True
+
+    if not _update_checked:
+        _update_checked = True
+        check_for_updates(__version__, data)
+
+def check_for_updates(current_version_str, data=None):
+    try:
+        if not data:
+            return
+
+        latest_version_str = data.get("version")
+        if not latest_version_str:
+            return
 
         def parse_version(version):
             return tuple(map(int, version.split(".")))
