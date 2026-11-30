@@ -3,7 +3,7 @@ from importlib import import_module
 from datetime import datetime
 
 __author__ = "MEHRAB Farahmand"
-__version__ = "1.22.0"
+__version__ = "1.22.1"
 
 _welcome_shown = False
 _update_checked = False

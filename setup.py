@@ -3,11 +3,11 @@ from setuptools import setup, find_packages
 with open("README.md", "r", encoding="utf-8") as f:
     long_description = f.read()
 
-requirements = ['aiohttp', 'aiofiles', 'mutagen', 'pycryptodome', 'rich']
+requirements = ['aiofiles', 'aiohttp', 'aiosqlite', 'mutagen', 'pycryptodome', 'rich']
 
 setup(
     name = 'maxrubika',
-    version = '1.22.0',
+    version = '1.22.1',
     author = 'MEHRAB Farahmand',
     author_email = 'MEH2RABx@gmail.com',
     description = 'All-in-One Python Library for the Rubika and Shad Platforms - Build bots and userbots effortlessly.',
