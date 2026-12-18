@@ -33,8 +33,26 @@
 pip install maxrubika
 ```
 
+---
+
+## ⚠️ A note on darkob
+
 > [!CAUTION]
-> 🚨 **darkob** is a fake copy of MAXRubika. **Do not use or install it.**
+> 🚨 **darkob is not an official fork of MAXRubika and is not affiliated with this project. Do not install it and do not migrate to it.**
+
+We have no issue with forks in general — forking is a normal part of open-source development, and we welcome it when done respectfully and transparently. However, **darkob** is not a respectful fork:
+
+- **It pushes users to migrate** — its documentation explicitly instructs users to run `pip uninstall maxrubika` and install `darkob` instead. A genuine fork never needs to convince users to remove the original project.
+- **It claims to be superior** — it markets itself as *better than* MAXRubika, rather than as an alternative or extension.
+- **It copies the original API to pull users away** — it ships a compatibility layer (`darkob.compat.maxrubika`) that mirrors MAXRubika's imports and exports to redirect existing users away from the original project.
+- **It is not affiliated with us** — `darkob` is not published, maintained, or endorsed by the MAXRubika team.
+
+Forks are welcome. **Tricking users into leaving the original project is not.**
+
+- **Official source** — Always install from the official package: `pip install maxrubika`  
+  Repository: https://github.com/MEH2RAB/maxrubika
+
+---
 
 ## 📖 Full Documentation
 
