@@ -33,6 +33,8 @@
 pip install maxrubika
 ```
 
+> [!CAUTION]
+> 🚨 **darkob** is a fake copy of MAXRubika. **Do not use or install it.**
 
 ## 📖 Full Documentation
 
