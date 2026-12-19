@@ -1,5 +1,6 @@
 from ..hybrid import wrap_methods
 
+from .metadata import NoMetadata
 from .auto_delete_message import AutoDeleteMessage
 from .ban_member import BanMember
 from .check_join import CheckJoin

@@ -1,5 +1,17 @@
 import re
+import uuid
+
 from typing import Dict, List, Any
+
+class NoMetadata:
+    def __init__(self, text: Any):
+        self.text = str(text)
+
+    def __str__(self):
+        encoded = self.text.encode("utf-8").hex()
+        marker = uuid.uuid4().hex
+
+        return f"\uE000NM:{marker}:{encoded}\uE001"
 
 MARKDOWN_RE = re.compile(
     r"(?:^(?:> ?[^\n]*\n?)+)"
@@ -38,6 +50,83 @@ def _utf16_len(text: str) -> List[int]:
         lens.append(total)
     return lens
 
+_NO_METADATA_RE = re.compile(
+    r"\uE000NM:([0-9a-f]{32}):([0-9a-f]*)\uE001"
+)
+
+def _restore_no_metadata(text: str, parts: List[Dict[str, Any]]):
+    matches = list(_NO_METADATA_RE.finditer(text))
+
+    if not matches:
+        return text, parts
+
+    utf16 = _utf16_len(text)
+    protected = []
+
+    for match in matches:
+        original = bytes.fromhex(match.group(2)).decode("utf-8")
+        start = utf16[match.start()]
+        end = utf16[match.end()]
+        original_len = len(original.encode("utf-16-be")) // 2
+
+        protected.append({
+            "start": start,
+            "end": end,
+            "text": original,
+            "delta": original_len - (end - start),
+        })
+
+    def map_offset(position):
+        shift = sum(
+            item["delta"]
+            for item in protected
+            if item["end"] <= position
+        )
+        return position + shift
+
+    restored_parts = []
+
+    for part in parts:
+        start = part["from_index"]
+        end = start + part["length"]
+        cursor = start
+
+        for item in protected:
+            if item["end"] <= cursor:
+                continue
+
+            if item["start"] >= end:
+                break
+
+            if cursor < item["start"]:
+                segment_end = min(item["start"], end)
+
+                if segment_end > cursor:
+                    new_part = part.copy()
+                    new_part["from_index"] = map_offset(cursor)
+                    new_part["length"] = (
+                        map_offset(segment_end) - map_offset(cursor)
+                    )
+                    restored_parts.append(new_part)
+
+            cursor = max(cursor, item["end"])
+
+            if cursor >= end:
+                break
+
+        if cursor < end:
+            new_part = part.copy()
+            new_part["from_index"] = map_offset(cursor)
+            new_part["length"] = map_offset(end) - map_offset(cursor)
+            restored_parts.append(new_part)
+
+    restored_text = _NO_METADATA_RE.sub(
+        lambda match: bytes.fromhex(match.group(2)).decode("utf-8"),
+        text
+    )
+
+    return restored_text, restored_parts
+
 def _is_in_username(text: str, position: int) -> bool:
     i = position - 1
     found_at = False
@@ -59,7 +148,10 @@ def _is_in_username(text: str, position: int) -> bool:
 
     return position < j
 
-def to_metadata(text: str) -> Dict[str, Any]:
+def to_metadata(
+    text: str,
+    _finalize: bool = True
+) -> Dict[str, Any]:
     """Convert Markdown to metadata for Rubika API"""
     parts = []
     current = text
@@ -92,7 +184,8 @@ def to_metadata(text: str) -> Dict[str, Any]:
                     else:
                         lines.append(line)
                 raw_content = '\n'.join(lines)
-                inner = to_metadata(raw_content)
+
+                inner = to_metadata(raw_content, _finalize=False)
                 content = inner["text"]
 
                 if "metadata" in inner:
@@ -110,7 +203,7 @@ def to_metadata(text: str) -> Dict[str, Any]:
 
             else:
                 raw_content = match.group(idx) or ""
-                inner = to_metadata(raw_content)
+                inner = to_metadata(raw_content, _finalize=False)
                 content = inner["text"]
                 if "metadata" in inner:
                     for p in inner["metadata"]["meta_data_parts"]:
@@ -163,7 +256,11 @@ def to_metadata(text: str) -> Dict[str, Any]:
             char_offset += char_markup - len(content)
             break
 
+    if _finalize:
+        current, parts = _restore_no_metadata(current, parts)
+
     result = {"text": current}
     if parts:
         result["metadata"] = {"meta_data_parts": parts}
+
     return result
