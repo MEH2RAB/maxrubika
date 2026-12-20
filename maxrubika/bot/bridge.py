@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .registry import HandlerRegistry
 from .message import MessageDecorators
-from .callback import CallbackDecorators
+from .callback import CallbackDecorators, KeypadDecorators
 from .command import CommandDecorators
 from .middleware import MiddlewareDecorators
 from .lifecycle import LifecycleDecorators
@@ -16,16 +16,18 @@ class DecoratorBridge:
     __slots__ = (
         '_message',
         '_callback',
+        '_keypad',
         '_command',
         '_middleware',
         '_lifecycle',
         '_event',
-        '_bot_status',
+        '_bot_status'
     )
 
     def __init__(self, registry: HandlerRegistry) -> None:
         self._message = MessageDecorators(registry)
         self._callback = CallbackDecorators(registry)
+        self._keypad = KeypadDecorators(registry)
         self._command = CommandDecorators(registry)
         self._middleware = MiddlewareDecorators(registry)
         self._lifecycle = LifecycleDecorators(registry)
@@ -51,6 +53,10 @@ class DecoratorBridge:
     @property
     def on_callback(self):
         return self._callback.on_callback
+
+    @property
+    def on_chat_keypad(self):
+        return self._keypad.on_chat_keypad
 
     @property
     def on_command(self):

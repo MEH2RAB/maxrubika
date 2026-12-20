@@ -23,7 +23,7 @@ class Session:
             self._forget_session()
 
         timeout = aiohttp.ClientTimeout(total=self.timeout)
-        connector = aiohttp.TCPConnector(ssl=False, limit=20)
+        connector = aiohttp.TCPConnector(ssl=self.verify_ssl, limit=20)
 
         self._session = aiohttp.ClientSession(timeout=timeout, connector=connector)
         self._session_loop = loop
@@ -46,7 +46,12 @@ class Session:
             logger.debug("Error while closing saver.", exc_info=True)
 
     def _saver_is_open(self: "maxrubika.Bot") -> bool:
-        return self.saver.conn is not None
+        if not getattr(self, 'save_messages', False):
+            return False
+        try:
+            return self.saver.conn is not None
+        except Exception:
+            return False
 
     async def close(self: "maxrubika.Bot") -> None:
         """Close the HTTP session and the message saver. Must run in the loop that created the session."""

@@ -36,12 +36,16 @@ class VoiceChatConnection:
             self.track.resume()
 
     def get_chat_info(self):
-        return {
+        data = {
             "chat_guid": self.chat_guid,
             "voice_chat_id": self.voice_chat_id,
             "connection_state": self.pc.connectionState if self.pc else "Closed",
             "ice_state": self.pc.iceConnectionState if self.pc else "Closed",
         }
+        if getattr(self.client, "as_dict", False):
+            return data
+        from ....data import Data
+        return Data(data)
 
 class PlayVoiceChat:
     logger = logging.getLogger("VoiceChatPlayer")
@@ -134,14 +138,16 @@ class PlayVoiceChat:
                 self._paused = False
 
         chat_info = await self.get_chat_info(chat_guid)
-        data = Data(chat_info)
-        voice_chat_id = data.find_keys("group_voice_chat_id")
+        if isinstance(chat_info, dict):
+            chat_info = Data(chat_info)
+        voice_chat_id = chat_info.find_keys("group_voice_chat_id")
 
         if not voice_chat_id:
             self.logger.info("[VoiceChat] No active voice chat found. Starting new one...")
             voice_result = await self.start_voice_chat(chat_guid)
-            voice_data = Data(voice_result)
-            voice_chat_id = voice_data.find_keys("group_voice_chat_id")
+            if isinstance(voice_result, dict):
+                voice_result = Data(voice_result)
+            voice_chat_id = voice_result.find_keys("group_voice_chat_id")
 
         self.logger.info(f"[VoiceChat] Using voice chat ID: {voice_chat_id}")
 
@@ -158,8 +164,9 @@ class PlayVoiceChat:
             voice_chat_id=voice_chat_id,
             sdp_offer_data=offer.sdp
         )
-        connect_data = Data(connect)
-        sdp_answer = connect_data.find_keys('sdp_answer_data')
+        if isinstance(connect, dict):
+            connect = Data(connect)
+        sdp_answer = getattr(connect, "sdp_answer_data", None)
 
         if not sdp_answer:
             raise InvalidAccess("No SDP answer received from server.")

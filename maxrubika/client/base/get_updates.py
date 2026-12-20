@@ -14,6 +14,15 @@ class GetUpdates:
             None
         """
         import aiohttp
+        from rich.console import Console
+        from rich.text import Text
+
+        if not hasattr(self, 'connection'):
+            message = "Client is not connected. Call 'start()' before 'get_updates()'."
+            raise RuntimeError(message)
+
+        console = Console()
+
         asyncio.create_task(self._keep_socket())
 
         while True:
@@ -23,11 +32,15 @@ class GetUpdates:
                 ) as ws:
                     self.connection.ws = ws
 
+                    ws_text = Text()
+                    ws_text.append("WebSocket connected successfully.\n", style="yellow")
+                    console.print(ws_text)
+
                     await ws.send_json({
                         "method": "handShake",
                         "auth": self.auth,
                         "api_version": "6",
-                        "data": "",
+                        "data": ""
                     })
 
                     async for msg in ws:

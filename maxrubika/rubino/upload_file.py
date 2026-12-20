@@ -24,7 +24,7 @@ class UploadFile:
             my_profile (str, optional): The profile that uploads. Defaults to self.profile_id.
 
         Returns:
-            Data: Upload result containing file_id, hash_file_request, server_url, and hash_file_receive.
+            Upload result containing file_id, hash_file_request, server_url, and hash_file_receive.
         """
         import aiohttp
         import aiofiles
@@ -62,7 +62,7 @@ class UploadFile:
         block_count = max(1, (total_bytes + block_limit - 1) // block_limit)
         endpoint_host = upload_url.replace("https://", "").split("/")[0]
 
-        tls = aiohttp.TCPConnector(ssl=False)
+        tls = aiohttp.TCPConnector(ssl=self.verify_ssl)
         final_packet = None
 
         async with aiohttp.ClientSession(connector=tls) as http:
@@ -97,9 +97,8 @@ class UploadFile:
                                 final_packet = await resp.json()
                                 break
                             else:
-                                raise ConnectionError(
-                                    f"Upload failed with status {resp.status}"
-                                )
+                                message = f"Upload failed with status {resp.status}"
+                                raise ConnectionError(message)
                     except aiohttp.ClientConnectionError:
                         raise ConnectionError("Failed to connect to upload server.")
 

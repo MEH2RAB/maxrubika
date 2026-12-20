@@ -57,7 +57,7 @@ class Request:
 
             try:
                 async with aiohttp.ClientSession(
-                    connector=aiohttp.TCPConnector(ssl=False),
+                    connector=aiohttp.TCPConnector(ssl=self.verify_ssl),
                     timeout=aiohttp.ClientTimeout(total=self.timeout),
                 ) as session:
                     async with session.post(url, json=payload) as res:

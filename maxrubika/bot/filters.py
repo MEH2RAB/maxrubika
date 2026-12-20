@@ -539,3 +539,43 @@ class IsOwner(EventConstraint):
             return False
 
         return await bot.member_is_owner(chat_id, author_id)
+
+class ButtonID(EventConstraint):
+    """
+    Matches chat-keypad button presses with a specific button_id.
+
+    Usage::
+
+        ButtonID("menu")
+        ButtonID(["menu", "settings"])
+    """
+    def __init__(self, button_ids: Union[str, List[str]]) -> None:
+        self._ids: List[str] = (
+            [button_ids] if isinstance(button_ids, str) else list(button_ids)
+        )
+
+    async def evaluate(self, event: Any) -> bool:
+        if getattr(event, 'update_type', None) != 'NewMessage':
+            return False
+        button_id = getattr(event, 'button_id', None)
+        return button_id in self._ids if button_id else False
+
+class CallbackID(EventConstraint):
+    """
+    Matches inline-keyboard callbacks with a specific button_id.
+
+    Usage::
+
+        CallbackID("btn_1")
+        CallbackID(["btn_1", "btn_2"])
+    """
+    def __init__(self, button_ids: Union[str, List[str]]) -> None:
+        self._ids: List[str] = (
+            [button_ids] if isinstance(button_ids, str) else list(button_ids)
+        )
+
+    async def evaluate(self, event: Any) -> bool:
+        if getattr(event, 'update_type', None) != 'InlineMessage':
+            return False
+        button_id = getattr(event, 'button_id', None)
+        return button_id in self._ids if button_id else False

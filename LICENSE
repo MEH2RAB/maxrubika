@@ -1,21 +1,53 @@
-MIT License
-
 Copyright (c) 2026 MEHRAB Farahmand
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+PERMISSION TO USE AND MODIFY
+----------------------------
+Permission is hereby granted to any person or organization to use, copy,
+and modify this software for personal, educational, or commercial purposes,
+without requiring additional permission.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This license grants permission to use and modify the software only. It does
+not transfer ownership or copyright.
 
+PROHIBITION OF REDISTRIBUTION
+-----------------------------
+You are NOT permitted to:
+
+1. Redistribute, republish, or share this software or any modified version
+   of it.
+2. Publish this software or any modified version under a different name or
+   present it as an independently developed project.
+3. Claim authorship, ownership, or copyright over this software or its
+   components.
+4. Remove or alter the author's name (MEHRAB Farahmand) or this copyright
+   notice.
+
+Modifications made for personal or internal use are permitted and do not
+require permission, provided that the modified version is not redistributed
+or published.
+
+ATTRIBUTION
+-----------
+The original author, MEHRAB Farahmand, must always be credited in any
+permitted use. All copyright notices must remain intact.
+
+NO WARRANTY
+-----------
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+IN NO EVENT SHALL THE AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE
+SOFTWARE OR ITS USE.
+
+TERMINATION
+-----------
+Any violation of this license automatically terminates the permissions
+granted under it. Upon termination, the violating party must immediately
+cease unauthorized use and distribution of the software.
+
+RESERVATION OF RIGHTS
+---------------------
+All rights not expressly granted by this license are reserved by the
+copyright holder.

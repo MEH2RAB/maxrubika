@@ -70,26 +70,50 @@ class DownloadPost:
         if isinstance(post_obj, dict):
             post_obj = Data(post_obj)
 
+        def _extract_url_and_ext(item):
+            file_type = item.find_keys('file_type')
+
+            for key in ('video_file', 'picture_file', 'gif_file', 'file'):
+                nested = item.find_keys(key)
+                if nested:
+                    if isinstance(nested, dict):
+                        nested = Data(nested)
+                    url = (
+                        nested.find_keys('video_url')
+                        or nested.find_keys('picture_url')
+                        or nested.find_keys('file_url')
+                        or nested.find_keys('url')
+                    )
+                    if url:
+                        if file_type == 'Video':
+                            ext = '.mp4'
+                        elif file_type == 'Picture':
+                            ext = '.jpg'
+                        return url, ext
+
+            url = item.find_keys('full_file_url')
+            if url:
+                if file_type == 'Picture':
+                    ext = '.jpg'
+                elif file_type == 'Video':
+                    ext = '.mp4'
+                return url, ext
+
+            return None, None
+
         files = []
 
-        main_url = post_obj.find_keys('full_file_url')
-        main_type = post_obj.find_keys('file_type')
+        main_url, main_ext = _extract_url_and_ext(post_obj)
         if main_url:
-            files.append({
-                'url': main_url,
-                'ext': '.jpg' if main_type == 'Picture' else '.mp4'
-            })
+            files.append({'url': main_url, 'ext': main_ext})
 
         file_list = post_obj.find_keys('file_list') or []
         for item in file_list:
-            item = Data(item) if isinstance(item, dict) else item
-            item_url = item.find_keys('full_file_url')
-            item_type = item.find_keys('file_type')
+            if isinstance(item, dict):
+                item = Data(item)
+            item_url, item_ext = _extract_url_and_ext(item)
             if item_url:
-                files.append({
-                    'url': item_url,
-                    'ext': '.jpg' if item_type == 'Picture' else '.mp4'
-                })
+                files.append({'url': item_url, 'ext': item_ext})
 
         if file_name is None:
             file_name = datetime.now().strftime('%Y%m%d_%H%M%S')
@@ -98,10 +122,13 @@ class DownloadPost:
 
         async with aiohttp.ClientSession() as session:
             for index, entry in enumerate(files):
-                async with session.get(entry['url']) as resp:
-                    if resp.status != 200:
-                        continue
-                    content = await resp.read()
+                try:
+                    async with session.get(entry['url']) as resp:
+                        if resp.status != 200:
+                            continue
+                        content = await resp.read()
+                except Exception:
+                    continue
 
                 suffix = f"_{index}" if len(files) > 1 else ""
                 current_name = f"{file_name}{suffix}{entry['ext']}"

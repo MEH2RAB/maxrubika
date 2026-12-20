@@ -3,6 +3,7 @@ from .disconnect import Disconnect
 from .download_file import DownloadFile
 from .get_string_session import GetStringSession
 from .get_updates import GetUpdates
+from .manual_login import ManualLogin
 from .request import Request
 from .run import Run
 from .send_code import SendCode
@@ -16,6 +17,7 @@ class Base(
     DownloadFile,
     GetStringSession,
     GetUpdates,
+    ManualLogin,
     Request,
     Run,
     SendCode,

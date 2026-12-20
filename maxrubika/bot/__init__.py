@@ -43,6 +43,7 @@ from .send_quiz import SendQuiz
 from .send_video import SendVideo
 from .send_voice import SendVoice
 from .set_commands import SetCommands
+from .set_webhook import SetWebhook
 from .start import Start
 from .unban_member import UnbanMember
 from .update_bot_endpoints import UpdateBotEndpoints
@@ -92,6 +93,7 @@ class Methods(
     SendVideo,
     SendVoice,
     SetCommands,
+    SetWebhook,
     Start,
     UnbanMember,
     UpdateBotEndpoints,

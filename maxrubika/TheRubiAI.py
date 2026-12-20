@@ -20,7 +20,8 @@ class RubiAI(Methods):
         platform: Literal['web', 'pwa', 'android', 'ios', 'rubx', 'rubikids', 'rubino', 'tv_android', 'tv_web', 'vod_web'] = 'ios',
         max_retries: int = 5,
         as_dict: bool = False,
-        show_welcome: bool = True
+        show_welcome: bool = True,
+        verify_ssl: bool = True
     ):
         """
         Initialize a RubiAI instance.
@@ -38,11 +39,16 @@ class RubiAI(Methods):
             max_retries (int, optional): Maximum number of retries (default: 5).
             as_dict (bool, optional): If True, return responses as plain dict (default: False).
             show_welcome (bool, optional): If True, show welcome message (default: True).
+            verify_ssl (bool, optional): If True, SSL certificates are verified. Defaults to True.
         """
         import maxrubika
         from .rubiai.exceptions import InvalidInput
 
         maxrubika.show_welcome_message(show_welcome)
+
+        if not isinstance(verify_ssl, bool):
+            message = "'verify_ssl' must be a boolean (True or False)."
+            raise InvalidInput(message)
 
         if client is not None:
             if not isinstance(client, (maxrubika.Client, maxrubika.Messenger)):
@@ -60,6 +66,7 @@ class RubiAI(Methods):
                 logger=logger,
                 platform=platform,
                 show_welcome=False,
+                verify_ssl=verify_ssl,
             )
             self._owns_client = True
             self._auth = None
@@ -75,6 +82,7 @@ class RubiAI(Methods):
         self.max_retries = max_retries
         self.timeout = timeout
         self.as_dict = as_dict
+        self.verify_ssl = verify_ssl
         self.logger = (
             logging.getLogger(__name__)
             if not isinstance(logger, logging.Logger)

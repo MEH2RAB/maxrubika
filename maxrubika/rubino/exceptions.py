@@ -110,13 +110,16 @@ class StoryNotFound(RubinoError):
     custom_status = "STORY_NOT_FOUND"
     custom_msg = {"status": "STORY_NOT_FOUND", "dev_message": "The requested story was not found in this profile."}
 
+class NoAvatar(RubinoError):
+    custom_status = "NO_AVATAR"
+    custom_msg = {"status": "NO_AVATAR", "dev_message": "This profile has no avatar."}
+
 EXCEPTION_MAP = {
     'INVALID_AUTH': InvalidAccess,
     'INVALID_INPUT': InvalidInput,
     'NOT_REGISTERED': NotRegistered,
     'SERVER_ERROR': ServerError,
-    'TOO_REQUESTS': TooRequests,
-    'STORY_NOT_FOUND': StoryNotFound
+    'TOO_REQUESTS': TooRequests
 }
 
 def raise_exception(status_det: str, result=None):

@@ -17,7 +17,7 @@ class RegisterAllEndpoints:
             endpoints (list of str, optional): Which endpoints to register. If None, registers all five. Defaults to None.
 
         Returns:
-            list: Responses for each registration call.
+            Responses for each registration call.
         """
         from ..data import Data
 

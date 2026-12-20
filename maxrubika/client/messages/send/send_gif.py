@@ -24,6 +24,8 @@ class SendGif:
         schedule_type: Optional[Literal['Default', 'WhenOnline']] = None,
         base64: Optional[str] = None,
         file_inline: Optional[Union[dict, "Data"]] = None,
+        parse_mode: Literal['markdown', 'html', 'none'] = 'markdown',
+        trim_metadata: bool = False,
         **kwargs
     ):
         """
@@ -45,6 +47,8 @@ class SendGif:
             schedule_type (str, optional): 'Default' or 'WhenOnline'.
             base64 (str, optional): Base64 encoded GIF data.
             file_inline (Union[dict, Data], optional): Pre-uploaded GIF object. If provided, 'gif' and 'base64' are ignored.
+            parse_mode (Literal['markdown', 'html', 'none'], optional): Text formatting mode. 'markdown' (default), 'html', or 'none' (no formatting).
+            trim_metadata (bool, optional): If True, trims excess metadata parts from the end instead of raising an error.
             **kwargs: Additional parameters.
 
         Returns:
@@ -71,5 +75,7 @@ class SendGif:
             schedule_type=schedule_type,
             base64=base64,
             file_inline=file_inline,
+            parse_mode=parse_mode,
+            trim_metadata=trim_metadata,
             **kwargs
         )

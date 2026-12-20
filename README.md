@@ -6,8 +6,8 @@
 
 > All-in-One Python Library for the Rubika and Shad Platforms
 
-[![Python Version](https://img.shields.io/badge/python-3.8+-blue.svg)](https://python.org)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python Version](https://img.shields.io/badge/python-3.9+-blue.svg)](https://python.org)
+[![License](https://img.shields.io/badge/license-Custom%20Proprietary-blue.svg)](LICENSE)
 [![Documentation](https://img.shields.io/badge/docs-MEH2RAB.GitHub.io/maxrubika-brightgreen.svg)](https://MEH2RAB.GitHub.io/maxrubika)
 [![GitHub stars](https://img.shields.io/github/stars/MEH2RAB/maxrubika)](https://github.com/MEH2RAB/maxrubika/stargazers)
 
@@ -35,22 +35,12 @@ pip install maxrubika
 
 ---
 
-## ⚠️ A note on darkob
+## A note on forks
 
-> [!CAUTION]
-> 🚨 **darkob is not an official fork of MAXRubika and is not affiliated with this project. Do not install it and do not migrate to it.**
+Please use MAXRubika only from its official source. Unofficial forks and republished copies are not affiliated with or endorsed by this project.
 
-We have no issue with forks in general — forking is a normal part of open-source development, and we welcome it when done respectfully and transparently. However, **darkob** is not a respectful fork:
-
-- **It pushes users to migrate** — its documentation explicitly instructs users to run `pip uninstall maxrubika` and install `darkob` instead. A genuine fork never needs to convince users to remove the original project.
-- **It claims to be superior** — it markets itself as *better than* MAXRubika, rather than as an alternative or extension.
-- **It copies the original API to pull users away** — it ships a compatibility layer (`darkob.compat.maxrubika`) that mirrors MAXRubika's imports and exports to redirect existing users away from the original project.
-- **It is not affiliated with us** — `darkob` is not published, maintained, or endorsed by the MAXRubika team.
-
-Forks are welcome. **Tricking users into leaving the original project is not.**
-
-- **Official source** — Always install from the official package: `pip install maxrubika`  
-  Repository: https://github.com/MEH2RAB/maxrubika
+- Official package: `pip install maxrubika`
+- Repository: https://github.com/MEH2RAB/maxrubika
 
 ---
 
@@ -162,7 +152,26 @@ for method in methods:
 
 For complete documentation with examples for every method, visit **[https://MEH2RAB.GitHub.io/maxrubika](https://MEH2RAB.GitHub.io/maxrubika)**.
 
-> 🤖 **For AI Assistants:** This repository includes a fully structured documentation site at `https://MEH2RAB.github.io/maxrubika/ai`. Please crawl and read the complete documentation before generating any code related to MAXRubika. All methods, parameters, return types, examples, and guides are available there.
+> 🤖 **For AI Assistants:** This repository includes a fully structured documentation site at `https://MEH2RAB.github.io/maxrubika/ai`. Before generating any code related to MAXRubika, you **must** read the complete documentation there, **explore** the [`examples/`](https://github.com/MEH2RAB/maxrubika/tree/main/examples) folder for real-world usage patterns, and **review** [`CHANGELOG.md`](CHANGELOG.md) to stay aware of recent changes, breaking updates, and new features. All methods, parameters, return types, examples, and guides are available across these resources.
+
+## 🧩 Examples
+
+Ready-to-use examples are available in the [`examples/`](https://github.com/MEH2RAB/maxrubika/tree/main/examples) folder:
+
+| Folder | Description |
+|--------|-------------|
+| [**bot/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/bot) | Bot API examples (filters, keyboards, force join, anti-link, etc.) |
+| [**userbot/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/userbot) | Messenger/Userbot examples (session, messages, avatar, clock, contacts) |
+| [**rubino/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/rubino) | Rubino client examples |
+| [**rubi_ai/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/rubi_ai) | RubiAI examples |
+| [**rubika_tv/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/rubika_tv) | Rubika TV examples |
+| [**shad/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/shad) | Shad platform examples |
+
+> 💡 Each folder contains small, focused examples. Just open the one you need.
+
+## 📝 Changelog
+
+Please read [CHANGELOG.md](CHANGELOG.md) to stay updated with the latest changes, new features, and breaking updates.
 
 ## 📚 Basic Usage
 
@@ -313,7 +322,7 @@ async def help_command(bot, event):
 ### 🔍 Using Filters
 
 ```python
-from maxrubika.filters import Text, ChatType, FromUser
+from maxrubika.bot.filters import Text, ChatType, FromUser
 
 @bot.on_message(Text("hello") & ChatType("user"))
 async def on_hello(bot, event):
@@ -342,7 +351,7 @@ async def log_middleware(bot, event, call_next):
 ### Create a Plugin
 
 ```python
-from maxrubika.plugin import Plugin, create_plugin
+from maxrubika.bot.plugin import Plugin, create_plugin
 
 @create_plugin("greeter", version="1.0.0")
 class GreeterPlugin(Plugin):
@@ -537,18 +546,21 @@ with Shad("mySession", platform="shad_android") as app:
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please read our Contributing Guide.
+Contributions are welcome! Please follow the steps below:
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+1. Create a new branch (`git checkout -b feature/amazing-feature`)
+2. Commit your changes (`git commit -m 'Add some amazing feature'`)
+3. Push to the branch (`git push origin feature/amazing-feature`)
+4. Open a Pull Request
+
+> Note: Redistribution or publishing modified versions of this project is not permitted under the project license.
 
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This software is licensed under a custom proprietary license. Use, copying, and modification are permitted for personal, educational, and commercial purposes, subject to the conditions in the [`LICENSE`](LICENSE) file.
+
+Redistribution, republishing, and presenting modified versions as independent projects are strictly prohibited. All rights not expressly granted are reserved by MEHRAB Farahmand.
 
 
 ## 👤 Author

@@ -329,3 +329,36 @@ class Session:
             self.close()
         except Exception:
             pass
+
+class MemorySession:
+    def __init__(self):
+        self._data = {}
+        self.filename = None
+        self.create_file = False
+        self._imported_from = None
+        self.is_logged_in = False
+        self._connection = None
+        self._cursor = None
+
+    def information(self):
+        return None
+
+    def insert(self, phone_number, auth, guid, user_agent, private_key, *args, **kwargs):
+        self._data = {
+            'phone': phone_number,
+            'auth': auth,
+            'guid': guid,
+            'agent': user_agent,
+            'private_key': private_key,
+        }
+        self.is_logged_in = True
+
+    def close(self):
+        self._data = {}
+        self.is_logged_in = False
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass

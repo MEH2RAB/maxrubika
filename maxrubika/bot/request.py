@@ -120,7 +120,7 @@ class Request:
         if last_error:
             raise Network(
                 dev_message=f"Request failed after {self.max_retries} attempts."
-            ) from last_error
+            )
         raise Network(
             dev_message=f"Failed to call {method} after {self.max_retries} attempts."
         )

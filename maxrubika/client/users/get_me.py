@@ -11,9 +11,10 @@ class GetMe:
         Returns:
             Information about the authenticated user.
         """
+        from .. import Methods as method
         from ...data import Data
 
-        result = await self.get_user_info()
+        result = await method.get_user_info(self)
 
         data = result.to_dict() if isinstance(result, Data) else result
 

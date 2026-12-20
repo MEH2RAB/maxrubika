@@ -1,6 +1,5 @@
 import os
 import re
-import asyncio
 from typing import Optional, TYPE_CHECKING
 
 from rich.console import Console
@@ -11,29 +10,6 @@ if TYPE_CHECKING:
 
 console = Console()
 
-def convert_farsi_digits(text):
-    return text.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
-
-def normalize_phone_number(phone: str) -> Optional[str]:
-    phone = convert_farsi_digits(phone)
-    phone = re.sub(r'[\s\-\.\(\)\+]', '', phone)
-
-    if phone.startswith('00'):
-        phone = phone[2:]
-
-    if phone.startswith('0'):
-        phone = '98' + phone[1:]
-
-    elif phone.startswith('9') and not phone.startswith('98'):
-        phone = '98' + phone
-
-    pattern = re.compile(r"^(\d{7,15})$")
-    match = pattern.match(phone)
-
-    if match:
-        return match.group(1)
-    return None
-
 class Start:
     async def start(self: "maxrubika.Messenger", phone_number: Optional[str] = None):
         """
@@ -43,9 +19,10 @@ class Start:
             phone_number (str, optional): Phone number for registration.
 
         Returns:
-            Messenger: The initialized client instance.
+            The initialized client instance.
         """
         from ...data import Data
+        from ..core.phone_utils import convert_farsi_digits, normalize_phone_number
         from ..core.cipher import Cipher
         from ..core.configs import (
             PLATFORMS,
@@ -60,8 +37,14 @@ class Start:
             NotRegistered,
             InvalidAccess
         )
+        from .. import Methods as method
         from Crypto.PublicKey import RSA
         from Crypto.Signature import pkcs1_15
+
+        if getattr(self, '_manual', False):
+            if not hasattr(self, 'connection'):
+                await self.connect()
+            return self
 
         if not hasattr(self, 'connection'):
             await self.connect()
@@ -113,7 +96,7 @@ class Start:
                         self.connection.headers.update(platform_config)
 
                 try:
-                    result = await self.get_me()
+                    result = await method.get_me(self)
                     if isinstance(result, dict):
                         result = Data(result)
                     self.guid = result.user_guid
@@ -176,43 +159,46 @@ class Start:
                 console.print("\nInvalid phone number! Please enter a valid number.\n", style="bright_red")
                 phone_number = None
 
-        saved_phone_code_hash = None
+        async def request_code(phone_number, pass_key=None):
+            if pass_key is not None:
+                res = await self.send_code(phone_number=phone_number, pass_key=pass_key)
+            else:
+                res = await self.send_code(phone_number=phone_number)
+            if isinstance(res, dict):
+                res = Data(res)
 
-        if result.status == 'SendPassKey':
-            while True:
-                hint = getattr(result, 'hint_pass_key', None)
-                if hint:
-                    pass_text = Text()
-                    pass_text.append("\nEnter 2-step verification password (hint: ", style="cyan")
-                    pass_text.append(hint, style="bold yellow")
-                    pass_text.append("): ", style="cyan")
-                    console.print(pass_text, end='')
-                else:
-                    pass_text = Text()
-                    pass_text.append("\nEnter 2-step verification password: ", style="cyan")
-                    console.print(pass_text, end='')
-                pass_key = input()
+            if res.status == 'SendPassKey':
+                while True:
+                    hint = getattr(res, 'hint_pass_key', None)
+                    if hint:
+                        pass_text = Text()
+                        pass_text.append("\nEnter 2-step verification password (hint: ", style="cyan")
+                        pass_text.append(hint, style="bold yellow")
+                        pass_text.append("): ", style="cyan")
+                        console.print(pass_text, end='')
+                    else:
+                        pass_text = Text()
+                        pass_text.append("\nEnter 2-step verification password: ", style="cyan")
+                        console.print(pass_text, end='')
+                    pk = input()
 
-                if not pass_key:
-                    console.print("\nPassword cannot be empty!", style="bright_red")
-                    continue
+                    if not pk:
+                        console.print("\nPassword cannot be empty!", style="bright_red")
+                        continue
 
-                result = await self.send_code(phone_number=phone_number, pass_key=pass_key)
-                if isinstance(result, dict):
-                    result = Data(result)
+                    res = await self.send_code(phone_number=phone_number, pass_key=pk)
+                    if isinstance(res, dict):
+                        res = Data(res)
 
-                if result.status == 'InvalidPassKey':
-                    console.print("\nIncorrect password! Try again.", style="bright_red")
-                    continue
+                    if res.status == 'InvalidPassKey':
+                        console.print("\nIncorrect password! Try again.", style="bright_red")
+                        continue
 
-                if result.status == 'OK':
-                    saved_phone_code_hash = result.phone_code_hash
                     break
-                else:
-                    print(result)
-                    break
-        else:
-            saved_phone_code_hash = result.phone_code_hash
+            return res
+
+        result = await request_code(phone_number)
+        saved_phone_code_hash = getattr(result, 'phone_code_hash', None)
 
         if saved_phone_code_hash is None:
             raise InvalidAccess("Failed to get 'phone_code_hash'.")
@@ -253,8 +239,10 @@ class Start:
                 console.print(error_text, end='')
 
             phone_code = input()
+            phone_code = convert_farsi_digits(phone_code)
+            phone_code = re.sub(r'\D', '', phone_code)
 
-            if not phone_code or not phone_code.strip():
+            if not phone_code:
                 continue
 
             result = await self.sign_in(
@@ -291,13 +279,28 @@ class Start:
                 console.print(session_text)
 
                 device_model = os.path.basename(self.session_name)
-                await self.register_device(device_model)
-                await self.get_me()
-                await self.get_chats(all_pages=False)
+                await method.register_device(self, device_model)
+                await method.get_me(self)
+                await method.get_chats(self, all_pages=False)
                 return self
 
             elif result.status == 'CodeIsInvalid':
                 continue
+
+            elif result.status == 'CodeIsExpired':
+                expired_text = Text()
+                expired_text.append("\nCode expired. Resend login code? (y/n): ", style="bright_red")
+                console.print(expired_text, end='')
+                answer = input().strip().lower()
+                if answer == 'y':
+                    result = await request_code(phone_number)
+                    saved_phone_code_hash = getattr(result, 'phone_code_hash', None)
+                    if saved_phone_code_hash is None:
+                        raise InvalidAccess("Failed to get 'phone_code_hash'.")
+                    first_prompt = True
+                    continue
+                else:
+                    break
 
             else:
                 error_text = Text()

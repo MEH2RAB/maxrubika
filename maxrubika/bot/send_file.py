@@ -32,7 +32,9 @@ class SendFile(KeypadMixin):
         reply_to_message_id: Optional[Union[int, str]] = None,
         disable_notification: bool = False,
         resize_keyboard: bool = True,
-        one_time_keyboard: bool = False
+        one_time_keyboard: bool = False,
+        parse_mode: Literal['markdown', 'md', 'html', 'none'] = 'markdown',
+        trim_metadata: bool = False
     ) -> MessageResult:
         """
         Sends a file to a chat.
@@ -55,14 +57,16 @@ class SendFile(KeypadMixin):
             disable_notification (bool): Disable notification. Default is False.
             resize_keyboard (bool): Resize keyboard vertically. Default is True.
             one_time_keyboard (bool): Hide keyboard after use. Default is False.
+            parse_mode (Literal['markdown', 'md', 'html', 'none'], optional): Text formatting mode. 'markdown' (default), 'md' (alias for markdown), 'html', or 'none' (no formatting). Case-insensitive.
+            trim_metadata (bool, optional): If True, trims excess metadata parts from the end instead of raising an error.
 
         Returns:
             Wrapper for the API response with message info and action methods
             (edit, delete, reply, forward).
         """
         from ..data import Data
-        from .metadata import to_metadata
-        from .exceptions import InvalidInput, MessageTooLong
+        from .metadata import to_metadata, html_to_metadata
+        from .exceptions import InvalidInput, MessageTooLong, TooManyMetadataParts
 
         if not re.match(r"^(@[a-zA-Z0-9_]{3,32}|(c0|g0|b0)[a-zA-Z0-9]{30})$", chat_id):
             raise InvalidInput("Invalid 'chat_id' format.")
@@ -76,6 +80,20 @@ class SendFile(KeypadMixin):
             if text.count('\n') > 64:
                 message = f"Caption has too many lines ({text.count(chr(10))}). Maximum allowed is 64."
                 raise MessageTooLong(message)
+
+        if not isinstance(parse_mode, str):
+            raise InvalidInput("Invalid 'parse_mode'. Must be 'markdown', 'md', 'html', or 'none'.")
+
+        parse_mode_map = {
+            'markdown': 'markdown',
+            'md': 'markdown',
+            'html': 'html',
+            'none': 'none',
+        }
+        parse_mode = parse_mode_map.get(parse_mode.lower())
+
+        if not parse_mode:
+            raise InvalidInput("Invalid 'parse_mode'. Must be 'markdown', 'md', 'html', or 'none'.")
 
         if not file_id:
             if file_name is None and isinstance(file, str) and not file.startswith(("http://", "https://")):
@@ -104,13 +122,29 @@ class SendFile(KeypadMixin):
 
         processed_text = text or ""
         if text and not metadata:
-            try:
-                processed = to_metadata(text)
-                processed_text = processed["text"]
-                metadata = processed.get("metadata")
-            except Exception:
+            if parse_mode == 'none':
                 processed_text = text
                 metadata = None
+            else:
+                try:
+                    if parse_mode == 'html':
+                        processed = html_to_metadata(text)
+                    else:
+                        processed = to_metadata(text)
+                    processed_text = processed["text"]
+                    metadata = processed.get("metadata")
+                except Exception:
+                    processed_text = text
+                    metadata = None
+
+        if metadata:
+            meta_parts = metadata.get('meta_data_parts', [])
+            if len(meta_parts) > 30:
+                if trim_metadata:
+                    metadata['meta_data_parts'] = meta_parts[:30]
+                else:
+                    message = f"Too many metadata parts ({len(meta_parts)}). Maximum allowed is 30."
+                    raise TooManyMetadataParts(message)
 
         input_data = {
             'chat_id': chat_id,

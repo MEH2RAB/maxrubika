@@ -40,7 +40,8 @@ class APIException(Exception):
             "INVALID_TOKEN": "Token is not valid. Please check your bot token.",
             "INVALID_METHOD": "The requested API method is invalid or not supported.",
             "NOT_CHAT_MEMBER": "The user is not a member of the chat.",
-            "MESSAGE_TOO_LONG": "The message content is too long."
+            "MESSAGE_TOO_LONG": "The message content is too long.",
+            "TOO_MANY_METADATA_PARTS": "The number of metadata parts exceeds the allowed limit."
         }
 
         if status in default_messages:
@@ -116,3 +117,7 @@ class NotChatMember(APIException):
 class MessageTooLong(APIException):
     def __init__(self, dev_message: any = None):
         super().__init__(status="MESSAGE_TOO_LONG", dev_message=dev_message)
+
+class TooManyMetadataParts(APIException):
+    def __init__(self, dev_message: any = None):
+        super().__init__(status="TOO_MANY_METADATA_PARTS", dev_message=dev_message)

@@ -28,6 +28,7 @@ from .get_time import GetTime
 from .get_trend_sticker_sets import GetTrendStickerSets
 from .get_wallet_transaction_message import GetWalletTransactionMessage
 from .get_wallpapers import GetWallpapers
+from .live_player import LivePlayer
 from .reorder_sticker_sets import ReorderStickerSets
 from .report_live import ReportLive
 from .reset_wallpapers import ResetWallpapers
@@ -68,6 +69,7 @@ class Extras(
     GetTrendStickerSets,
     GetWalletTransactionMessage,
     GetWallpapers,
+    LivePlayer,
     ReorderStickerSets,
     ReportLive,
     ResetWallpapers,

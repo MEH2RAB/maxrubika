@@ -38,7 +38,10 @@ class UploadFile:
             Optional[str]: file_id or None if failed.
         """
         import aiohttp
-        from .exceptions import APIException, BadGateway, ServerError, InvalidInput, Timeout
+        from .exceptions import (
+            APIException, BadGateway, ServerError,
+            InvalidInput, Timeout,
+        )
         from .file_extensions import _get_file_type
 
         if base64:
@@ -97,15 +100,18 @@ class UploadFile:
                 timeout = aiohttp.ClientTimeout(total=180)
 
                 async with session.post(url, data=form, timeout=timeout) as response:
-                    if response.status == 502:
-                        raise BadGateway(dev_message="Server unavailable (502).")
+                    if response.status in (502, 504):
+                        raise BadGateway(
+                            dev_message=f"Server unavailable ({response.status})."
+                        )
                     if response.status == 500:
                         raise ServerError(dev_message="Server error (500).")
                     if response.status != 200:
                         text = await response.text()
                         raise APIException(
                             status=f"HTTP_{response.status}",
-                            dev_message=f"HTTP {response.status}: {text[:500]}")
+                            dev_message=f"HTTP {response.status}: {text[:500]}",
+                        )
 
                     data = await response.json()
                     if data.get("status") != "OK":
@@ -115,13 +121,13 @@ class UploadFile:
                     if not file_id:
                         raise APIException(
                             status="NO_FILE_ID",
-                            dev_message="Server did not return file_id."
+                            dev_message="Server did not return file_id.",
                         )
 
                     logger.info(f"Uploaded {file_name} successfully.")
                     return file_id
 
-            except (APIException, ServerError):
+            except ServerError:
                 raise
 
             except (BadGateway, asyncio.TimeoutError, aiohttp.ClientError) as e:
@@ -131,8 +137,13 @@ class UploadFile:
                     raise e from None
                 wait = 2 ** attempt
                 logger.warning(
-                    f"Upload failed - Attempt {attempt + 1}/{self.max_retries}: {type(e).__name__} - Retry in {wait}s...")
+                    f"Upload failed - Attempt {attempt + 1}/{self.max_retries}: "
+                    f"{type(e).__name__} - Retry in {wait}s..."
+                )
                 await asyncio.sleep(wait)
+
+            except APIException:
+                raise
 
         return None
 

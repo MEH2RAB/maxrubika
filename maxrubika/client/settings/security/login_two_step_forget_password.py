@@ -19,7 +19,7 @@ class LoginTwoStepForgetPassword:
         Returns:
             The result of the API call, typically containing a hash or instructions for the next step of recovery.
         """
-        from ...base.start import normalize_phone_number
+        from ...core.phone_utils import normalize_phone_number
 
         phone_number = normalize_phone_number(phone_number)
 

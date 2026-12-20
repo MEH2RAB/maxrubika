@@ -137,6 +137,10 @@ class MessageTooLong(ValidationError):
     custom_status = "MESSAGE_TOO_LONG"
     custom_msg = {"status": "MESSAGE_TOO_LONG", "dev_message": "The message text exceeds the maximum allowed length (4096 chars) or line count (128 lines)."}
 
+class TooManyMetadataParts(ValidationError):
+    custom_status = "TOO_MANY_METADATA_PARTS"
+    custom_msg = {"status": "TOO_MANY_METADATA_PARTS", "dev_message": "The number of metadata parts exceeds the allowed limit (30)."}
+
 class InvalidInput(RequestError):
     custom_status = "INVALID_INPUT"
     custom_msg = {"status": "INVALID_INPUT", "dev_message": "Invalid input received. Please check and try again."}

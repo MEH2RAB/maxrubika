@@ -7,7 +7,7 @@ from .bot import Methods
 from .bot.session import Session
 from .bot.updates import Updates
 from .bot.token import TokenString
-from .bot.exceptions import TokenError
+from .bot.exceptions import TokenError, InvalidInput
 from .bot.registry import HandlerRegistry
 from .bot.bridge import DecoratorBridge
 from .bot.plugin import PluginManager
@@ -35,7 +35,8 @@ class Bot(Session, Updates, Methods):
         as_dict: bool = False,
         logger: Optional[logging.Logger] = None,
         save_messages: bool = False,
-        persistent_storage: bool = True
+        persistent_storage: bool = True,
+        verify_ssl: bool = True
     ):
         """
         Initialize the Bot instance.
@@ -53,6 +54,7 @@ class Bot(Session, Updates, Methods):
             logger (logging.Logger, optional): Custom logger instance. Defaults to a logger named after the module.
             save_messages (bool, optional): If True, incoming messages are stored (in SQLite or RAM, depending on persistent_storage). If False (default), no messages are stored and accessing ``bot.saver`` raises ``RuntimeError``.
             persistent_storage (bool, optional): If True (default), stored data is persisted in an SQLite database on disk. If False, data is kept in RAM only (lost on restart). Only meaningful when save_messages=True.
+            verify_ssl (bool, optional): If True, SSL certificates are verified. Defaults to True.
         """
         global console
 
@@ -80,6 +82,10 @@ class Bot(Session, Updates, Methods):
             if not self.TOKEN_PATTERN.match(token):
                 token = self._get_token()
 
+        if not isinstance(verify_ssl, bool):
+            message = "'verify_ssl' must be a boolean (True or False)."
+            raise InvalidInput(message)
+
         self.token = token
         self.timeout = float(timeout)
         self.max_retries = int(max_retries)
@@ -87,6 +93,7 @@ class Bot(Session, Updates, Methods):
         self.run_all_handlers = bool(run_all_handlers)
         self.as_dict = bool(as_dict)
         self.save_messages = bool(save_messages)
+        self.verify_ssl = verify_ssl
 
         self._registry = HandlerRegistry(self)
         self._bridge = DecoratorBridge(self._registry)

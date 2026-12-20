@@ -17,6 +17,7 @@ from .delete_post_comment import DeletePostComment
 from .delete_story import DeleteStory
 from .deny_message_owner import DenyMessageOwner
 from .deny_profile_admin import DenyProfileAdmin
+from .download_avatar import DownloadAvatar
 from .download_post import DownloadPost
 from .download_story import DownloadStory
 from .follow_page import FollowPage
@@ -120,6 +121,7 @@ class Methods(
     DeleteStory,
     DenyMessageOwner,
     DenyProfileAdmin,
+    DownloadAvatar,
     DownloadPost,
     DownloadStory,
     FollowPage,

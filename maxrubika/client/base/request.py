@@ -38,8 +38,8 @@ class Request:
             if tmp_session:
                 await self.connect()
             else:
-                raise exceptions.NoConnection(
-                    "Client is not connected. Call 'start()' first or use the client as a context manager.")
+                message = "Client is not connected. Call 'start()' first or use the client as a context manager."
+                raise exceptions.NoConnection(message)
 
         if not self.connection.api_url:
             await self.connection.get_dcs(max_retries=self.max_retries)

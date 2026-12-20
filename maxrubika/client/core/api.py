@@ -45,7 +45,7 @@ class Api:
 
         self.headers.update(config)
 
-        connector = aiohttp.TCPConnector(ssl=False, limit=100)
+        connector = aiohttp.TCPConnector(ssl=self.client.verify_ssl, limit=100)
         self.session = aiohttp.ClientSession(
             connector=connector,
             headers=self.headers,

@@ -90,7 +90,7 @@ class Request:
                         session = self._client.connection.session
                         proxy = self._client.proxy
                     else:
-                        connector = aiohttp.TCPConnector(verify_ssl=False)
+                        connector = aiohttp.TCPConnector(ssl=self.verify_ssl)
                         session = aiohttp.ClientSession(
                             connector=connector,
                             timeout=aiohttp.ClientTimeout(total=30)
@@ -177,7 +177,5 @@ class Request:
             if url_index < total_urls - 1:
                 self._pick_url()
                 self.failed_count = 0
-
-        raise NetworkError(
-            f"All {total_urls} Rubino URLs exhausted. Last error: {last_error}"
-        )
+        message = f"All {total_urls} Rubino URLs exhausted. Last error: {last_error}"
+        raise NetworkError(message)

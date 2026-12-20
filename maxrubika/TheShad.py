@@ -1,10 +1,7 @@
-from typing import Optional, Union, Literal, TYPE_CHECKING
+from typing import Optional, Union, Literal
 import logging
 
 from . import Messenger
-
-if TYPE_CHECKING:
-    import maxrubika
 
 class Shad(Messenger):
     PLATFORMS = ('shad_web', 'shad_pwa', 'shad_android')
@@ -26,7 +23,10 @@ class Shad(Messenger):
         run_all_handlers: Optional[bool] = None,
         continue_on_error: bool = True,
         as_dict: bool = False,
-        show_welcome: bool = True
+        show_welcome: bool = True,
+        login_mode: Literal['terminal', 'console', 'manual'] = 'terminal',
+        scopes: Optional[list] = None,
+        verify_ssl: bool = True
     ):
         """
         Initialize the Shad client.
@@ -48,6 +48,13 @@ class Shad(Messenger):
             continue_on_error (bool, optional): If True, continue on auth errors (default: True).
             as_dict (bool, optional): If True, return responses as plain dict (default: False).
             show_welcome (bool, optional): If True, show welcome message (default: True).
+            login_mode: Literal['terminal', 'console', 'manual']:
+                'terminal' / 'console' -> default terminal login via start()
+                'manual'               -> manual login via request_login() / verify_login() (no terminal, no session required)
+            scopes (list, optional): List of allowed scopes (e.g. [Scope.send_message]).
+                If None, full access is granted (backward compatible).
+                If provided, only methods whose required scopes are in this list are allowed.
+            verify_ssl (bool, optional): If True, SSL certificates are verified. Defaults to True.
 
         Raises:
             PlatformError: If platform is not one of 'shad_web', 'shad_pwa', or 'shad_android'.
@@ -55,9 +62,8 @@ class Shad(Messenger):
         from .client.exceptions import PlatformError
 
         if platform not in self.PLATFORMS:
-            raise PlatformError(
-                f"Invalid Shad platform '{platform}'. Valid platforms are: {', '.join(self.PLATFORMS)}"
-            )
+            message = f"Invalid Shad platform '{platform}'. Valid platforms are: {', '.join(self.PLATFORMS)}"
+            raise PlatformError(message)
 
         super().__init__(
             session=session,
@@ -75,5 +81,8 @@ class Shad(Messenger):
             run_all_handlers=run_all_handlers,
             continue_on_error=continue_on_error,
             as_dict=as_dict,
-            show_welcome=show_welcome
+            show_welcome=show_welcome,
+            login_mode=login_mode,
+            scopes=scopes,
+            verify_ssl=verify_ssl
         )

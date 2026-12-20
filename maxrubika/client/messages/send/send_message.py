@@ -1,4 +1,4 @@
-from typing import Optional, Union, TYPE_CHECKING
+from typing import Optional, Union, Literal, TYPE_CHECKING
 import random
 import time as time_module
 from datetime import timedelta, datetime
@@ -16,7 +16,9 @@ class SendMessage:
         metadata: Optional[dict] = None,
         is_mute: bool = False,
         schedule_time: Optional[Union[int, float, timedelta, datetime]] = None,
-        schedule_type: Optional[str] = None
+        schedule_type: Optional[str] = None,
+        parse_mode: Literal['markdown', 'md', 'html', 'none'] = 'markdown',
+        trim_metadata: bool = False
     ):
         """
         Send a text message to a chat.
@@ -30,12 +32,14 @@ class SendMessage:
             is_mute (bool): If True, the message will be sent silently without notification. Defaults to False.
             schedule_time (Union[int, float, timedelta, datetime], optional): When to send the message.
             schedule_type (str, optional): 'Default' or 'WhenOnline'.
+            parse_mode (Literal['markdown', 'md', 'html', 'none'], optional): Text formatting mode. 'markdown' (default), 'md' (alias for markdown), 'html', or 'none' (no formatting). Case-insensitive.
+            trim_metadata (bool, optional): If True, trims excess metadata parts from the end instead of raising an error.
 
         Returns:
             The result of the API call.
         """
-        from ...core import to_metadata
-        from ...exceptions import InvalidInput, MessageTooLong
+        from ...core import to_metadata, html_to_metadata
+        from ...exceptions import InvalidInput, MessageTooLong, TooManyMetadataParts
 
         if not isinstance(text, str) or not text.strip():
             raise InvalidInput("'text' must be a non-empty string.")
@@ -47,6 +51,20 @@ class SendMessage:
         if text.count('\n') > 128:
             message = f"Text has too many lines ({text.count(chr(10))}). Maximum allowed is 128."
             raise MessageTooLong(message)
+
+        if not isinstance(parse_mode, str):
+            raise InvalidInput("Invalid 'parse_mode'. Must be 'markdown', 'md', 'html', or 'none'.")
+
+        parse_mode_map = {
+            'markdown': 'markdown',
+            'md': 'markdown',
+            'html': 'html',
+            'none': 'none',
+        }
+        parse_mode = parse_mode_map.get(parse_mode.lower())
+
+        if not parse_mode:
+            raise InvalidInput("Invalid 'parse_mode'. Must be 'markdown', 'md', 'html', or 'none'.")
 
         if chat.lower() in ('me', 'cloud', 'self', 'myself'):
             chat_guid = self.guid
@@ -100,13 +118,29 @@ class SendMessage:
 
         processed_text = text
         if not metadata:
-            try:
-                processed = to_metadata(text)
-                processed_text = processed['text']
-                metadata = processed.get('metadata')
-            except Exception:
+            if parse_mode == 'none':
                 processed_text = text
                 metadata = None
+            else:
+                try:
+                    if parse_mode == 'html':
+                        processed = html_to_metadata(text)
+                    else:
+                        processed = to_metadata(text)
+                    processed_text = processed['text']
+                    metadata = processed.get('metadata')
+                except Exception:
+                    processed_text = text
+                    metadata = None
+
+        if metadata:
+            meta_parts = metadata.get('meta_data_parts', [])
+            if len(meta_parts) > 30:
+                if trim_metadata:
+                    metadata['meta_data_parts'] = meta_parts[:30]
+                else:
+                    message = f"Too many metadata parts ({len(meta_parts)}). Maximum allowed is 30."
+                    raise TooManyMetadataParts(message)
 
         input_data['text'] = processed_text.strip()
 

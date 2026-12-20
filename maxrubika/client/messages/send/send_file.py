@@ -36,6 +36,8 @@ class SendFile:
         schedule_type: Optional[Literal['Default', 'WhenOnline']] = None,
         base64: Optional[str] = None,
         file_inline: Optional[Union[dict, "Data"]] = None,
+        parse_mode: Literal['markdown', 'md', 'html', 'none'] = 'markdown',
+        trim_metadata: bool = False,
         **kwargs
     ):
         """
@@ -58,6 +60,8 @@ class SendFile:
             schedule_type (str, optional): 'Default' or 'WhenOnline'.
             base64 (str, optional): Base64 encoded file data.
             file_inline (Union[dict, Data], optional): Pre-uploaded file object. If provided, 'file' and 'base64' are ignored.
+            parse_mode (Literal['markdown', 'md', 'html', 'none'], optional): Text formatting mode. 'markdown' (default), 'md' (alias for markdown), 'html', or 'none' (no formatting). Case-insensitive.
+            trim_metadata (bool, optional): If True, trims excess metadata parts from the end instead of raising an error.
             **kwargs: Additional parameters (e.g., file_name, width, height, time, callback).
 
         Returns:
@@ -65,8 +69,8 @@ class SendFile:
         """
         import aiohttp, aiofiles
         from ....data import Data
-        from ...core import media, to_metadata
-        from ...exceptions import InvalidInput, MessageTooLong
+        from ...core import media, to_metadata, html_to_metadata
+        from ...exceptions import InvalidInput, MessageTooLong, TooManyMetadataParts
 
         if text is not None:
             if not isinstance(text, str):
@@ -77,6 +81,20 @@ class SendFile:
             if text.count('\n') > 64:
                 message = f"Caption has too many lines ({text.count(chr(10))}). Maximum allowed is 64."
                 raise MessageTooLong(message)
+
+        if not isinstance(parse_mode, str):
+            raise InvalidInput("Invalid 'parse_mode'. Must be 'markdown', 'md', 'html', or 'none'.")
+
+        parse_mode_map = {
+            'markdown': 'markdown',
+            'md': 'markdown',
+            'html': 'html',
+            'none': 'none',
+        }
+        parse_mode = parse_mode_map.get(parse_mode.lower())
+
+        if not parse_mode:
+            raise InvalidInput("Invalid 'parse_mode'. Must be 'markdown', 'md', 'html', or 'none'.")
 
         if file is None and base64 is None and file_inline is None:
             raise InvalidInput("Either 'file', 'base64', or 'file_inline' must be provided.")
@@ -91,7 +109,6 @@ class SendFile:
             if isinstance(file, (str, Path)):
                 file_str = str(file)
                 if not (file_str.startswith(('http://', 'https://')) or path.exists(file_str)):
-
                     message = f"File not found: {file_str}\nPlease check if the file path is correct, or provide the file as bytes, URL, base64, or file_inline."
                     raise FileNotFoundError(message)
             elif not isinstance(file, (bytes, Data, dict)):
@@ -152,13 +169,29 @@ class SendFile:
         if text:
             processed_text = text
             if not metadata:
-                try:
-                    processed = to_metadata(text)
-                    processed_text = processed['text']
-                    metadata = processed.get('metadata')
-                except Exception:
+                if parse_mode == 'none':
                     processed_text = text
                     metadata = None
+                else:
+                    try:
+                        if parse_mode == 'html':
+                            processed = html_to_metadata(text)
+                        else:
+                            processed = to_metadata(text)
+                        processed_text = processed['text']
+                        metadata = processed.get('metadata')
+                    except Exception:
+                        processed_text = text
+                        metadata = None
+
+            if metadata:
+                meta_parts = metadata.get('meta_data_parts', [])
+                if len(meta_parts) > 30:
+                    if trim_metadata:
+                        metadata['meta_data_parts'] = meta_parts[:30]
+                    else:
+                        message = f"Too many metadata parts ({len(meta_parts)}). Maximum allowed is 30."
+                        raise TooManyMetadataParts(message)
 
             input_data['text'] = processed_text.strip()
 

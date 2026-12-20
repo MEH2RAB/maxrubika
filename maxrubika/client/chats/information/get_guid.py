@@ -15,6 +15,7 @@ class GetGuid:
             str: The GUID of the chat.
         """
         import re
+        from ... import Methods as method
         from ....data import Data
         from ...exceptions import (
             InvalidGroupLink,
@@ -36,7 +37,7 @@ class GetGuid:
         chat_lower = chat.lower()
 
         if chat_lower.startswith(("https://rubika.ir/joing/", "https://shad.ir/joing/")):
-            result = await self.get_info_by_link(chat)
+            result = await method.get_info_by_link(self, chat)
             if isinstance(result, dict):
                 result = Data(result)
             if not result.find_keys("is_valid"):
@@ -44,7 +45,7 @@ class GetGuid:
             return result.find_keys("group_guid")
 
         if chat_lower.startswith(("https://rubika.ir/joinc/", "https://shad.ir/joinc/")):
-            result = await self.get_info_by_link(chat)
+            result = await method.get_info_by_link(self, chat)
             if isinstance(result, dict):
                 result = Data(result)
             if not result.find_keys("is_valid"):
@@ -54,7 +55,7 @@ class GetGuid:
         if re.match(r"^([cubsg]0)[a-zA-Z0-9]{30}$", chat):
             return chat
 
-        result = await self.get_info_by_username(chat)
+        result = await method.get_info_by_username(self, chat)
         if isinstance(result, dict):
             result = Data(result)
 

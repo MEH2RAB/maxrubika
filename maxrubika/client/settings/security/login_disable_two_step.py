@@ -21,7 +21,7 @@ class LoginDisableTwoStep:
         Returns:
             The result of the API call.
         """
-        from ...base.start import normalize_phone_number
+        from ...core.phone_utils import normalize_phone_number
 
         phone_number = normalize_phone_number(phone_number)
 

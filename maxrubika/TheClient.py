@@ -2,9 +2,11 @@ from typing import Optional, Union, Literal
 import os, re, logging
 
 from .client import Methods
+from .client.base.manual_login import ManualLogin
 from .client.core.configs import DEFAULT_PLATFORM, PLATFORMS, VALID_PLATFORMS, USER_AGENT
+from .client.core.scope_guard import ScopeGuard
 
-class Client(Methods):
+class Client(ScopeGuard, Methods, ManualLogin):
     USER_AGENT = USER_AGENT
     API_VERSION = 6
 
@@ -25,7 +27,10 @@ class Client(Methods):
         run_all_handlers: Optional[bool] = None,
         continue_on_error: bool = True,
         as_dict: bool = False,
-        show_welcome: bool = True
+        show_welcome: bool = True,
+        login_mode: Literal['terminal', 'console', 'manual'] = 'terminal',
+        scopes: Optional[list] = None,
+        verify_ssl: bool = True
     ):
         """
         Initialize the Rubika client.
@@ -47,20 +52,25 @@ class Client(Methods):
             continue_on_error (bool, optional): If True, continue on auth errors (default: True).
             as_dict (bool, optional): If True, return responses as plain dict (default: False).
             show_welcome (bool, optional): If True, show welcome message (default: True).
+            login_mode: Literal['terminal', 'console', 'manual']:
+                'terminal' / 'console' -> default terminal login via start()
+                'manual'               -> manual login via request_login() / verify_login() (no terminal, no session required)
+            scopes (list, optional): List of allowed scopes (e.g. [Scope.send_message]).
+                If None, full access is granted (backward compatible).
+                If provided, only methods whose required scopes are in this list are allowed.
+            verify_ssl (bool, optional): If True, SSL certificates are verified. Defaults to True.
         """
         import maxrubika
         from rich.console import Console
         from rich.text import Text
-        from .client.core.session import Session
+        from .client.core.session import Session, MemorySession
         from .client.exceptions import (
-            ApiVersionError,
-            PlatformError,
-            AuthError,
-            TimeoutError,
-            MaxRetriesError,
-            ProxyError,
-            SessionError
+            ApiVersionError, PlatformError,
+            AuthError, TimeoutError,
+            MaxRetriesError, ProxyError,
+            SessionError, InvalidInput
         )
+        from .client.enums import Scope
 
         maxrubika.show_welcome_message(show_welcome)
 
@@ -78,27 +88,59 @@ class Client(Methods):
         if api_version not in (5, 6):
             raise ApiVersionError("'api_version' must be 5 or 6.")
 
+        login_mode_map = {
+            "terminal": "terminal",
+            "console": "terminal",
+            "manual": "manual"
+        }
+
+        if not isinstance(login_mode, str):
+            raise InvalidInput("'login_mode' must be a string ('terminal', 'console', or 'manual').")
+
+        login_mode_normalized = login_mode.strip().lower()
+        login_mode = login_mode_map.get(login_mode_normalized)
+
+        if login_mode is None:
+            raise InvalidInput("'login_mode' must be 'terminal', 'console', or 'manual'.")
+
+        if not isinstance(verify_ssl, bool):
+            message = "'verify_ssl' must be a boolean (True or False)."
+            raise InvalidInput(message)
+
         self.API_VERSION = api_version
+        self.login_mode = login_mode
+        self.verify_ssl = verify_ssl
+
+        self._manual = (
+            api_version == 6
+            and login_mode == 'manual'
+            and session is None
+            and string_session is None
+        )
+
+        if session is not None or string_session is not None:
+            self.login_mode = 'terminal'
 
         if platform.lower() not in VALID_PLATFORMS:
-            raise PlatformError(
-                f"Invalid platform '{platform}'. Valid platforms are: {', '.join(VALID_PLATFORMS)}"
-            )
+            message = f"Invalid platform '{platform}'. Valid platforms are: {', '.join(VALID_PLATFORMS)}"
+            raise PlatformError(message)
 
         if api_version == 6:
-            if session is None and string_session is None and (auth is None or private_key is None):
-                raise AuthError("API v6 requires: 'session', 'string_session', OR both 'auth' and 'private_key'.")
-            if auth is not None and private_key is None:
-                raise AuthError("If 'auth' is provided, 'private_key' must also be provided.")
-            if private_key is not None and auth is None:
-                raise AuthError("If 'private_key' is provided, 'auth' must also be provided.")
+            if not self._manual:
+                if session is None and string_session is None and (auth is None or private_key is None):
+                    raise AuthError("API v6 requires: 'session', 'string_session', OR both 'auth' and 'private_key'.")
+                if auth is not None and private_key is None:
+                    raise AuthError("If 'auth' is provided, 'private_key' must also be provided.")
+                if private_key is not None and auth is None:
+                    raise AuthError("If 'private_key' is provided, 'auth' must also be provided.")
         elif api_version == 5:
-            if auth is None:
+            if auth is None and not self._manual:
                 raise AuthError("API v5 requires: 'auth'.")
-            if private_key is not None:
+            if private_key is not None and not self._manual:
                 raise AuthError("API v5 does not support 'private_key'.")
-            session = None
-            string_session = None
+            if not self._manual:
+                session = None
+                string_session = None
 
         if auth is not None:
             if not isinstance(auth, str):
@@ -127,31 +169,35 @@ class Client(Methods):
         self.DEFAULT_PLATFORM.update(PLATFORMS.get(platform.lower(), {}))
         self._original_platform = platform.lower()
 
-        if session is not None:
+        if self._manual:
+            self.session = MemorySession()
+            self.session_name = None
+            self.session_path = None
+
+        elif session is not None:
             if not isinstance(session, str):
                 raise SessionError("The 'session' parameter must be a string.")
             self.session_name = os.path.basename(session)
             self.session_path = session
-            session = Session(session)
+            self.session = Session(session)
 
         elif string_session is not None:
             try:
-                session = Session(string_session=string_session, password=password)
-                info = session.information()
+                self.session = Session(string_session=string_session, password=password)
+                info = self.session.information()
                 if info:
                     auth = info[1]
                     private_key = info[4]
                     self.session_name = f"maxrubika_{auth[:10]}"
                     self.session_path = self.session_name
             except ValueError:
-                raise SessionError(
-                    "String session is invalid or wrong password."
-                ) from None
+                message = "String session is invalid or wrong password."
+                raise SessionError(message) from None
 
         else:
             self.session_name = f"maxrubika_{auth[:10]}" if auth else None
             self.session_path = self.session_name
-            session = Session(self.session_name) if self.session_name else None
+            self.session = Session(self.session_name) if self.session_name else None
 
         if not isinstance(logger, logging.Logger):
             logger = logging.getLogger(__name__)
@@ -167,7 +213,6 @@ class Client(Methods):
         self.private_key = private_key
         self.user_agent = self.USER_AGENT
         self.timeout = timeout
-        self.session = session
         self.proxy = proxy
         self.decode_auth = None
         self.import_key = None
@@ -184,6 +229,12 @@ class Client(Methods):
         self.run_all_handlers = not self.stop_on_first_match
         self.continue_on_error = continue_on_error
         self.as_dict = as_dict
+
+        self._scopes = set(scopes) if scopes is not None else None
+        self._scope_cache = {}
+
+        if self._manual:
+            self._scopes = {Scope.manual_login}
 
     def __del__(self) -> None:
         try:

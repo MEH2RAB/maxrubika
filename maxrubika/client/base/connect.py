@@ -18,8 +18,17 @@ class Connect:
 
         self.connection = Api(client=self)
 
+        if not self.connection.api_url or not self.connection.wss_url:
+            await self.connection.get_dcs()
+
         information = self.session.information()
-        self.logger.info(f'the session information was read {information}')
+        if information:
+            self.logger.info(
+                "the session information was read (phone=%s, guid=%s)",
+                information[0], information[2],
+            )
+        else:
+            self.logger.info("no session information found")
 
         if information:
             self.auth = information[1]

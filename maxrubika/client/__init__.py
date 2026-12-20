@@ -12,6 +12,7 @@ from .groups import Groups
 from .messages import Messages
 from .settings import Settings
 from .users import Users
+from .voice_chat import VoiceChatPlayer
 
 class Methods(
     Base,
@@ -24,7 +25,8 @@ class Methods(
     Groups,
     Messages,
     Settings,
-    Users
+    Users,
+    VoiceChatPlayer
 ):
     pass
 

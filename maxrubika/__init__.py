@@ -3,7 +3,7 @@ from importlib import import_module
 from datetime import datetime
 
 __author__ = "MEHRAB Farahmand"
-__version__ = "1.22.1"
+__version__ = "1.23.0"
 
 _welcome_shown = False
 _update_checked = False
@@ -12,7 +12,7 @@ DEFAULT_INFO = {
     "message": "Welcome to MAXRubika library for Rubika & Shad Platforms",
     "copyright": f"Copyright © {datetime.now().year} MAXRubika Team - All rights reserved.",
     "github": "https://github.com/MEH2RAB/maxrubika",
-    "documents": "https://MAXRubika.MAX-Server.ir",
+    "documents": "https://MEH2RAB.GitHub.io/maxrubika",
     "channel": "https://Rubika.ir/TheMAXRubika"
 }
 

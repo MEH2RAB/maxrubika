@@ -60,7 +60,7 @@ class Start:
             except InvalidToken:
                 raise
             except Exception:
-                logger.error("Poll loop error.", exc_info=True)
+                pass
                 await asyncio.sleep(1)
 
             await asyncio.sleep(interval)

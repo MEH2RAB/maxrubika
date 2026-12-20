@@ -66,9 +66,8 @@ class DownloadFile:
                 file_name = fi.find_keys('file_name')
 
         if not all([dc_id, file_id, access_hash, size]):
-            raise exceptions.InvalidInput(
-                "Either 'file_inline' or all of 'dc_id', 'file_id', 'access_hash', 'size' must be provided."
-            )
+            message = "Either 'file_inline' or all of 'dc_id', 'file_id', 'access_hash', 'size' must be provided."
+            raise exceptions.InvalidInput(message)
 
         if save_as is True:
             save_dir = os.getcwd()
@@ -146,7 +145,7 @@ class DownloadFile:
 
         async with aiohttp.ClientSession(
             base_url=base_url,
-            connector=aiohttp.TCPConnector(ssl=False)
+            connector=aiohttp.TCPConnector(ssl=self.verify_ssl)
         ) as session:
 
             if save_dir:

@@ -52,7 +52,7 @@ class SendMessage:
         data_lines = []
 
         async with aiohttp.ClientSession(
-            connector=aiohttp.TCPConnector(ssl=False),
+            connector=aiohttp.TCPConnector(ssl=self.verify_ssl),
             timeout=aiohttp.ClientTimeout(total=self.timeout),
         ) as session:
             async with session.post(self.base_url, json=payload) as resp:

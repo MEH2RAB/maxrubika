@@ -24,7 +24,8 @@ class Rubino(Methods):
         api_version: Literal[0, 1] = 1,
         max_retries: int = 5,
         as_dict: bool = False,
-        show_welcome: bool = True
+        show_welcome: bool = True,
+        verify_ssl: bool = True
     ):
         """
         Initialize the Rubino client.
@@ -43,6 +44,7 @@ class Rubino(Methods):
             max_retries (int, optional): Maximum number of retries (default: 5).
             as_dict (bool, optional): If True, return responses as plain dict (default: False).
             show_welcome (bool, optional): If True, show welcome message (default: True).
+            verify_ssl (bool, optional): If True, SSL certificates are verified. Defaults to True.
         """
         import maxrubika
         from .rubino.exceptions import InvalidInput, InvalidAccess, InvalidSession, InvalidAuthInput
@@ -54,23 +56,26 @@ class Rubino(Methods):
             raise InvalidInput("'api_version' must be 0 or 1.")
 
         if api_version == 0:
-            raise InvalidAccess(
-                "API version 0 is not ready yet. Please use api_version=1."
-            )
+            message = "API version 0 is not ready yet. Please use api_version=1."
+            raise InvalidAccess(message)
+
+        if not isinstance(verify_ssl, bool):
+            message = "'verify_ssl' must be a boolean (True or False)."
+            raise InvalidInput(message)
 
         self.api_version = api_version
         self.as_dict = as_dict
+        self.verify_ssl = verify_ssl
         self._Data = Data
 
         provided = sum([bool(session), bool(string_session), bool(auth), bool(client)])
         if provided == 0:
-            raise InvalidInput(
-                "One of 'session', 'string_session', 'auth', or 'client' must be provided."
-            )
+            message = "One of 'session', 'string_session', 'auth', or 'client' must be provided."
+            raise InvalidInput(message)
+
         if provided > 1:
-            raise InvalidInput(
-                "Only one of 'session', 'string_session', 'auth', or 'client' should be provided."
-            )
+            message = "Only one of 'session', 'string_session', 'auth', or 'client' should be provided."
+            raise InvalidInput(message)
 
         if not isinstance(logger, logging.Logger):
             logger = logging.getLogger(__name__)
@@ -94,7 +99,8 @@ class Rubino(Methods):
                 logger=logger,
                 max_retries=max_retries,
                 platform=platform,
-                show_welcome=False
+                show_welcome=False,
+                verify_ssl=verify_ssl
             )
             self._owns_client = True
         elif string_session:
@@ -108,7 +114,8 @@ class Rubino(Methods):
                 logger=logger,
                 max_retries=max_retries,
                 platform=platform,
-                show_welcome=False
+                show_welcome=False,
+                verify_ssl=verify_ssl
             )
             self._owns_client = True
         elif client:
