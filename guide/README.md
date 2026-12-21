@@ -2,4 +2,4 @@
 
 ### Userbot
 
-- [Scopes](guide/userbot/scopes.md)
+- [Scopes](userbot/scopes.md)
