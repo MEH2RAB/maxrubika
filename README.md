@@ -7,8 +7,8 @@
 > All-in-One Python Library for the Rubika and Shad Platforms
 
 [![Python Version](https://img.shields.io/badge/python-3.9+-blue.svg)](https://python.org)
-[![License](https://img.shields.io/badge/license-Custom%20Proprietary-blue.svg)](LICENSE)
-[![Documentation](https://img.shields.io/badge/docs-MEH2RAB.GitHub.io/maxrubika-brightgreen.svg)](https://MEH2RAB.GitHub.io/maxrubika)
+[![License](https://img.shields.io/badge/license-Custom%20Proprietary-red.svg)](LICENSE)
+[![Documentation](https://img.shields.io/badge/docs-MEH2RAB.GitHub.io-brightgreen.svg)](https://meh2rab.github.io/maxrubika)
 [![GitHub stars](https://img.shields.io/github/stars/MEH2RAB/maxrubika)](https://github.com/MEH2RAB/maxrubika/stargazers)
 
 
@@ -160,8 +160,8 @@ Ready-to-use examples are available in the [`examples/`](https://github.com/MEH2
 
 | Folder | Description |
 |--------|-------------|
-| [**bot/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/bot) | Bot API examples (filters, keyboards, force join, anti-link, etc.) |
-| [**userbot/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/userbot) | Messenger/Userbot examples (session, messages, avatar, clock, contacts) |
+| [**bot/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/bot) | Bot API examples |
+| [**userbot/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/userbot) | Messenger/Userbot examples |
 | [**rubino/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/rubino) | Rubino client examples |
 | [**rubi_ai/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/rubi_ai) | RubiAI examples |
 | [**rubika_tv/**](https://github.com/MEH2RAB/maxrubika/tree/main/examples/rubika_tv) | Rubika TV examples |
