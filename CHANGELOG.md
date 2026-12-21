@@ -21,7 +21,7 @@
 + Added `trim_metadata` parameter to message and media sending methods; if the number of metadata items exceeds the allowed limit, metadata is applied up to the allowed limit
 + Added `parse_mode` parameter to message and media sending methods to specify the metadata type (Markdown, HTML, or no metadata applied)
 + Added a tag to disable metadata application within a specified range
-+ Added the following methods to the `Server` class (bot class database):
++ Added the following methods to the `MessageSaver` class (bot class database):
   - `get_group_members`
   - `add_warning`
   - `remove_warning`
@@ -37,13 +37,12 @@
   - `count_muted`
   - `clean_mutes`
 
-### Updated Methods
-
+Updated `MessageSaver` Methods:
 - `get_chats`
 - `get_stats`
 - `clear_chat_history`
 
-* Methods are now also compatible when used in synchronous mode.
+* All `MessageSaver` methods are now also compatible when used in synchronous mode.
 
 ### 🏷️ New Features in the Messenger and Shad Classes
 
