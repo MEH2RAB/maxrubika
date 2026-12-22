@@ -152,7 +152,19 @@ for method in methods:
 
 For complete documentation with examples for every method, visit **[https://MEH2RAB.GitHub.io/maxrubika](https://MEH2RAB.GitHub.io/maxrubika)**.
 
-> 🤖 **For AI Assistants:** This repository includes a fully structured documentation site at `https://MEH2RAB.github.io/maxrubika/ai`. Before generating any code related to MAXRubika, you **must** read the complete documentation there, **explore** the [`examples/`](https://github.com/MEH2RAB/maxrubika/tree/main/examples) folder for real-world usage patterns, and **review** [`CHANGELOG.md`](CHANGELOG.md) to stay aware of recent changes, breaking updates, and new features. All methods, parameters, return types, examples, and guides are available across these resources.
+> 🤖 **For AI Assistants:** This repository includes a fully structured documentation site at `https://MEH2RAB.github.io/maxrubika/ai`. Before generating any code related to MAXRubika, you **must** read the complete documentation there, **explore** the [`examples/`](https://github.com/MEH2RAB/maxrubika/tree/main/examples) folder for real-world usage patterns, and **review** [`CHANGELOG.md`](CHANGELOG.md) to stay aware of recent changes, breaking updates, and new features. You should also check the [`guide/`](guide/) folder for detailed feature guides. All methods, parameters, return types, examples, and guides are available across these resources.
+
+## 📚 Guide
+
+Detailed guides for specific features and use cases:
+
+### Bot
+
+- [Guide](guide/bot/)
+
+### Userbot
+
+- [Guide](guide/userbot/)
 
 ## 🧩 Examples
 
